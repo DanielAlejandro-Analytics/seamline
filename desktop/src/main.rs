@@ -35,6 +35,7 @@ fn time() -> u128 {
         .as_nanos()
 }
 mod ai;
+mod startup;
 mod wallpaper;
 use wallpaper::monitors;
 fn fingerprint(p: &Path) -> Res<String> {
@@ -72,7 +73,7 @@ fn valid(name: &str) -> bool {
 }
 fn source(name: &str) -> Res<PathBuf> {
     if !valid(name) {
-        return Err("Archivo inválido".into());
+        return Err("Archivo invÃ¡lido".into());
     }
     let p = dir("Fondos")?.join(name);
     if !p.symlink_metadata().map_err(err)?.is_file() {
@@ -124,9 +125,9 @@ async fn pick() -> Res<Vec<String>> {
         let name = path
             .file_name()
             .and_then(|s| s.to_str())
-            .ok_or("Nombre inválido")?;
+            .ok_or("Nombre invÃ¡lido")?;
         if !valid(name) {
-            return Err("Formato inválido".into());
+            return Err("Formato invÃ¡lido".into());
         }
         render::preview(&path, 64)?;
         let mut to = dir("Fondos")?.join(name);
@@ -221,13 +222,13 @@ async fn export(screens: Vec<Monitor>, job: Job) -> Res<Option<String>> {
     }
     let img = render::frame(&path, &screens, &job, None, None)?;
     png(&out, &img)?;
-    Ok(Some(format!("{} × {}", img.width(), img.height())))
+    Ok(Some(format!("{} Ã— {}", img.width(), img.height())))
 }
 #[tauri::command]
 async fn apply(screens: Vec<Monitor>, job: Job) -> Res<()> {
     let actual = monitors()?;
     if actual != screens {
-        return Err("Cambió la disposición de las pantallas. Vuelve a abrir Duo fondos.".into());
+        return Err("CambiÃ³ la disposiciÃ³n de las pantallas. Vuelve a abrir Duo fondos.".into());
     }
     let src = source(&job.file)?;
     let mut entries = vec![];
@@ -266,7 +267,7 @@ fn progress(cancel: bool) -> i32 {
 }
 fn upscale(file: String, model: String, cpu: bool, factor: u32) -> Res<String> {
     if !MODELS.contains(&model.as_str()) || !(2..=4).contains(&factor) {
-        return Err("Modelo o escala inválidos".into());
+        return Err("Modelo o escala invÃ¡lidos".into());
     }
     PROGRESS
         .compare_exchange(-1, 0, SeqCst, SeqCst)
@@ -347,6 +348,103 @@ async fn enhance(file: String, model: String, cpu: bool, factor: u32) -> Res<Str
         .await
         .map_err(err)?
 }
+const SETTINGS: &str = "ajustes.json";
+/// Ajustes de la interfaz junto al ejecutable, para poder respaldarlos y moverlos con la app.
+#[tauri::command]
+fn load_settings() -> Res<Option<String>> {
+    match fs::read_to_string(root().join(SETTINGS)) {
+        Ok(text) => Ok(Some(text)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(err(e)),
+    }
+}
+#[tauri::command]
+fn save_settings(text: String) -> Res<()> {
+    if text.len() > 16 << 20 {
+        return Err("Ajustes demasiado grandes".into());
+    }
+    serde_json::from_str::<serde_json::Map<String, Value>>(&text).map_err(err)?;
+    let temp = root().join(format!("{SETTINGS}.tmp"));
+    fs::write(&temp, text).map_err(err)?;
+    fs::rename(&temp, root().join(SETTINGS)).map_err(err)
+}
+#[tauri::command]
+fn autostart(on: Option<bool>) -> Res<bool> {
+    if let Some(on) = on {
+        startup::set(startup::RUN, startup::NAME, on)?;
+    }
+    Ok(startup::enabled(startup::RUN, startup::NAME))
+}
+#[tauri::command]
+async fn displays() -> Res<Vec<Monitor>> {
+    tauri::async_runtime::spawn_blocking(monitors)
+        .await
+        .map_err(err)?
+}
+#[tauri::command]
+async fn model_list() -> Res<Value> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let list: Vec<Value> = ai::inventory(&root().join("modelos"))
+            .into_iter()
+            .map(|(name, state, bytes)| json!({"name":name,"state":state,"bytes":bytes}))
+            .collect();
+        json!({"engine":root().join("ncnn.dll").is_file(),"models":list})
+    })
+    .await
+    .map_err(err)
+}
+#[tauri::command]
+async fn model_import() -> Res<Option<String>> {
+    let Some(param) = rfd::FileDialog::new()
+        .add_filter("ncnn", &["param"])
+        .pick_file()
+    else {
+        return Ok(None);
+    };
+    tauri::async_runtime::spawn_blocking(move || {
+        let name = ai::identify(&param)?;
+        let folder = dir("modelos")?;
+        for ext in ["param", "bin"] {
+            let temp = folder.join(format!("{name}.{ext}.tmp"));
+            let copied = fs::copy(param.with_extension(ext), &temp)
+                .and_then(|_| fs::rename(&temp, folder.join(format!("{name}.{ext}"))));
+            if let Err(e) = copied {
+                let _ = fs::remove_file(temp);
+                return Err(err(e));
+            }
+        }
+        ai::verified(&folder, name)?;
+        Ok(Some(name.to_owned()))
+    })
+    .await
+    .map_err(err)?
+}
+#[tauri::command]
+async fn model_test(model: String, cpu: bool) -> Res<String> {
+    if !MODELS.contains(&model.as_str()) {
+        return Err("Modelo invÃ¡lido".into());
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let out = Command::new(std::env::current_exe().map_err(err)?)
+            .creation_flags(0x08000000)
+            .current_dir(root())
+            .args(["--probe", &model, if cpu { "cpu" } else { "auto" }])
+            .output()
+            .map_err(err)?;
+        let text = |b: &[u8]| String::from_utf8_lossy(b).trim().to_owned();
+        if out.status.success() {
+            Ok(text(&out.stdout))
+        } else {
+            Err(text(&out.stderr)
+                .lines()
+                .last()
+                .unwrap_or("Error de IA")
+                .to_owned())
+        }
+    })
+    .await
+    .map_err(err)?
+}
 #[tauri::command]
 fn minimize(window: tauri::WebviewWindow) -> Res<()> {
     window.hide().map_err(err)
@@ -359,19 +457,22 @@ fn restore(app: &tauri::AppHandle) {
     }
 }
 fn main() {
-    // El proceso hijo de IA no debe pasar por la instancia única ni abrir ventana.
+    // El proceso hijo de IA no debe pasar por la instancia Ãºnica ni abrir ventana.
     let args: Vec<String> = std::env::args().collect();
-    if args.get(1).is_some_and(|a| a == "--ai") {
-        std::process::exit(ai::child(&args[2..]));
+    match args.get(1).map(String::as_str) {
+        Some("--ai") => std::process::exit(ai::child(&args[2..])),
+        Some("--probe") => std::process::exit(ai::probe(&args[2..])),
+        _ => {}
     }
+    let tray_only = args.iter().any(|a| a == "--bandeja");
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             restore(app);
         }))
-        .setup(|app| {
+        .setup(move |app| {
             tauri::tray::TrayIconBuilder::new()
                 .icon(app.default_window_icon().unwrap().clone())
-                .tooltip("Duo fondos · Tauri")
+                .tooltip("Duo fondos Â· Tauri")
                 .on_tray_icon_event(|tray, event| {
                     if let tauri::tray::TrayIconEvent::Click {
                         button_state: tauri::tray::MouseButtonState::Up,
@@ -382,6 +483,10 @@ fn main() {
                     }
                 })
                 .build(app)?;
+            // La ventana nace oculta: con --bandeja (inicio con Windows) se queda en la bandeja.
+            if !tray_only && let Some(w) = app.get_webview_window("main") {
+                w.show()?;
+            }
             Ok(())
         })
         .on_window_event(|_, event| {
@@ -393,7 +498,23 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            studio, pick, archive, thumb, paint, export, apply, enhance, progress, minimize
+            studio,
+            pick,
+            archive,
+            thumb,
+            paint,
+            export,
+            apply,
+            enhance,
+            progress,
+            minimize,
+            load_settings,
+            save_settings,
+            autostart,
+            displays,
+            model_list,
+            model_import,
+            model_test
         ])
         .run(tauri::generate_context!())
         .expect("Duo fondos");

@@ -57,3 +57,7 @@ body:has(.calibration[open]) aside{visibility:hidden}
 #strip .hint{align-self:center}
 #model{max-width:173px}
 #scene:before{pointer-events:none}
+.note{font-size:12px;color:var(--muted);line-height:1.45}
+.models{display:grid;gap:14px;margin:10px 0 14px}
+.model{display:grid;gap:4px}
+.row.slot{display:grid;grid-template-columns:6em auto 1fr;gap:12px}

@@ -119,6 +119,41 @@ pub(crate) fn verified(folder: &Path, model: &str) -> Res<()> {
     Ok(())
 }
 
+/// Estado de cada modelo del catálogo para el gestor, con su tamaño en bytes.
+pub(crate) fn inventory(folder: &Path) -> Vec<(&'static str, &'static str, u64)> {
+    CATALOG
+        .iter()
+        .map(|(name, ..)| {
+            let base = folder.join(name);
+            let files = [base.with_extension("param"), base.with_extension("bin")];
+            let state = match (files[0].is_file(), files[1].is_file()) {
+                (false, false) => "missing",
+                (true, true) if verified(folder, name).is_ok() => "ok",
+                (true, true) => "unverified",
+                _ => "partial",
+            };
+            let bytes = files
+                .iter()
+                .filter_map(|f| f.metadata().ok())
+                .map(|m| m.len())
+                .sum();
+            (*name, state, bytes)
+        })
+        .collect()
+}
+
+/// Reconoce una pareja .param/.bin por su contenido, no por su nombre.
+pub(crate) fn identify(param: &Path) -> Res<&'static str> {
+    let hp = fingerprint(param)?;
+    let hb =
+        fingerprint(&param.with_extension("bin")).map_err(|_| "Falta el .bin junto al .param")?;
+    CATALOG
+        .iter()
+        .find(|m| m.1 == hp && m.2 == hb)
+        .map(|m| m.0)
+        .ok_or_else(|| "No coincide con ningún modelo verificado".into())
+}
+
 pub(crate) struct Engine {
     api: Api,
     net: P,
@@ -262,10 +297,38 @@ impl Engine {
     }
 }
 
+fn exit(result: Res<()>) -> i32 {
+    match result {
+        Ok(()) => 0,
+        Err(e) => {
+            eprintln!("{e}");
+            1
+        }
+    }
+}
+
+/// `--probe <modelo> <cpu|auto>`: carga el modelo y amplía una imagen pequeña.
+pub(crate) fn probe(args: &[String]) -> i32 {
+    exit((|| {
+        let [model, mode] = args else {
+            return Err("Argumentos de prueba inválidos".into());
+        };
+        let start = std::time::Instant::now();
+        let engine = Engine::new(&root(), model, mode == "cpu")?;
+        let src = RgbImage::from_pixel(48, 32, image::Rgb([120, 80, 40]));
+        if engine.upscale(&src, 4, &mut |_, _| {})?.dimensions() != (192, 128) {
+            return Err("Tamaño de salida inesperado".into());
+        }
+        let unit = if engine.gpu { "GPU" } else { "CPU" };
+        println!("{unit} · {} ms", start.elapsed().as_millis());
+        Ok(())
+    })())
+}
+
 /// `DuoFondosTauri.exe --ai <foto en Fondos> <nombre PNG> <modelo> <cpu|auto> <factor>`.
 /// Escribe en `Trabajo\<nombre>`; el padre lo publica en Fondos solo si termina bien.
 pub(crate) fn child(args: &[String]) -> i32 {
-    let result = (|| -> Res<()> {
+    exit((|| {
         let [file, name, model, mode, factor] = args else {
             return Err("Argumentos de IA inválidos".into());
         };
@@ -288,14 +351,7 @@ pub(crate) fn child(args: &[String]) -> i32 {
             .map_err(err)?;
         let _ = writeln!(std::io::stdout(), "100");
         Ok(())
-    })();
-    match result {
-        Ok(()) => 0,
-        Err(e) => {
-            eprintln!("{e}");
-            1
-        }
-    }
+    })())
 }
 
 #[cfg(test)]
@@ -353,5 +409,17 @@ mod tests {
             }
         }
         assert!(Engine::new(&folder, "inventado", true).is_err());
+        // El gestor reconoce el modelo por contenido y lo da por verificado.
+        let models = folder.join("modelos");
+        assert_eq!(
+            identify(&models.join("upscayl-lite-4x.param")).unwrap(),
+            "upscayl-lite-4x"
+        );
+        assert!(
+            inventory(&models)
+                .iter()
+                .any(|m| m.0 == "upscayl-lite-4x" && m.1 == "ok")
+        );
+        assert!(identify(&folder.join("ncnn.dll")).is_err());
     }
 }

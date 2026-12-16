@@ -45,7 +45,7 @@ const themes={
  coffee:['#f1e4d3','#734530','#93502e','#fff','#35241c']
 };
 let state,screens,files,models,storage,selected=0,editing=false,filter='all',busy=false;
-let toastTimer,rotation=null,revision=0,painting=false,timer,queued=false;
+let toastTimer,saveTimer,revision=0,painting=false,timer,queued=false,config={};
 let undo=[],redo=[];
 const metadata=new Map(), thumbs=new Map();
 const t=k=>translations[state?.lang||'es'][k]||k;
@@ -58,7 +58,9 @@ const baseEdit=()=>({fit:0,x:0,y:0,zoom:0,brightness:0,contrast:0,saturation:0,w
 const edit=(i=target())=>state.edits[key(i)]??=baseEdit();
 const cal=i=>state.cal[screens[i].id];
 const job=(i=target())=>({file:photo(i),target:i,gap:state.gap,calibration:screens.map((_,n)=>cal(n)),edit:{...edit(i)}});
-const save=()=>localStorage.setItem(storage,JSON.stringify(state));
+// Los ajustes viven en ajustes.json junto al ejecutable; se agrupan las escrituras seguidas.
+const save=()=>{clearTimeout(saveTimer);saveTimer=setTimeout(()=>invoke('save_settings',{text:JSON.stringify(state)}).catch(error),300)};
+const baseRotation=()=>({on:false,mode:'interval',dest:'',day:'',night:'',dayAt:'07:00',nightAt:'19:00',last:'',at:0,slot:''});
 function message(text){$('toast').textContent=text;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,3900)}
 function error(e){console.error(e);if($('modal').open){const p=el('p','warning',String(e));$('content').append(p)}else message(String(e))}
 window.addEventListener('unhandledrejection',e=>error(e.reason));
@@ -86,7 +88,7 @@ function refresh(){
 }
 function status(){
  const f=photo(),info=metadata.get(f);
- $('status').textContent=(rotation?'◷  ':'')+(f?(info?info.join(' × ')+' px  ·  '+(100+edit().zoom)+' %':t('loading')):t('choose'));
+ $('status').textContent=(state.rot.on?'◷  ':'')+(f?(info?info.join(' × ')+' px  ·  '+(100+edit().zoom)+' %':t('loading')):t('choose'));
  $('status').title=f;
  for(const id of ['save','apply','enhance'])$(id).disabled=busy||!f;
  $('apply').replaceChildren(icon('check'),state.span?t('both'):t('apply')+' · '+label(selected));
@@ -278,7 +280,37 @@ function settings(){
  const languages=select([['es','Español'],['en','English'],['pt','Português (Brasil)'],['hi','हिन्दी']],state.lang,v=>{state.lang=v;language();settings()});
  const mode=select([['auto',t('auto')],['cpu',t('cpu')]],state.cpu?'cpu':'auto',v=>{state.cpu=v==='cpu';save()});
  const factor=select([2,3,4].map(n=>[n,'×'+n]),state.factor,v=>{state.factor=+v;save()});
- dialog(t('settings'),row(t('language'),languages),el('hr'),el('b','',t('theme')),tile,el('hr'),row(t('models'),mode),row(t('scale'),factor));
+ const boot=el('input');boot.type='checkbox';boot.disabled=true;
+ invoke('autostart',{on:null}).then(v=>{boot.checked=v;boot.disabled=false}).catch(error);
+ boot.onchange=()=>{boot.disabled=true;invoke('autostart',{on:boot.checked}).then(v=>boot.checked=v,e=>{boot.checked=!boot.checked;error(e)}).finally(()=>boot.disabled=false)};
+ const startup=el('label','row');startup.append(t('startup'),boot);
+ dialog(t('settings'),row(t('language'),languages),startup,el('hr'),el('b','',t('theme')),tile,el('hr'),row(t('models'),mode),row(t('scale'),factor),button(t('manageModels'),manageModels,'quiet','spark'));
+}
+async function manageModels(){
+ dialog(t('manageModels'),el('p','',t('loading')));
+ let info;try{info=await invoke('model_list')}catch(e){error(e);return}
+ const list=el('div','models');
+ for(const m of info.models){
+  const result=el('small','note');
+  const test=button(t('test'),async()=>{
+   test.disabled=true;result.textContent=t('loading');
+   try{result.textContent='✓ '+await invoke('model_test',{model:m.name,cpu:state.cpu})}catch(e){result.textContent=String(e)}
+   finally{test.disabled=false}
+  },'quiet');
+  test.disabled=!info.engine||m.state!=='ok'||busy;
+  const size=m.bytes?' · '+Math.round(m.bytes/1048576)+' MB':'';
+  const item=el('div','model');
+  item.append(row(el('b','',m.name),el('span',m.state==='ok'?'':'warning',t(m.state)+size),test),el('small','',t('desc_'+m.name)),result);
+  list.append(item);
+ }
+ const add=button(t('importModel'),async()=>{
+  try{
+   const name=await invoke('model_import');if(!name)return;
+   if(info.engine&&!models.includes(name)){models.push(name);state.model??=name;language()}
+   message('✓ '+t('imported')+' · '+name);manageModels();
+  }catch(e){error(e)}
+ },'accent','plus');
+ dialog(t('manageModels'),el('p','note',t('modelsHint')),...(info.engine?[]:[el('p','warning',t('engineMissing'))]),list,add);
 }
 function calibrate(index=selected){
  const current=cal(index),group=el('div','numbers');
@@ -347,33 +379,68 @@ async function output(action,j=job()){
   if(action==='apply')message('✓ '+t('applied'));else if(result)message('✓ '+t('saved')+' · '+result);
  }finally{busy=false;status()}
 }
+const rotationList=()=>state.pool==='favorites'?files.filter(f=>state.favs.includes(f)):files;
+const destLabel=id=>{const i=screens.findIndex(m=>m.id===id);return id==='span'?t('span'):i<0?'—':label(i)};
+function daytime(r){
+ const now=new Date().toTimeString().slice(0,5);
+ return r.dayAt<=r.nightAt?now>=r.dayAt&&now<r.nightAt:!(now>=r.nightAt&&now<r.dayAt);
+}
+// Se comprueba cada 20 s. El intervalo cuenta desde el último cambio guardado, así que sigue tras reiniciar;
+// día y noche aplica la franja vigente al abrir.
+async function tick(){
+ const r=state.rot;if(!r.on||busy||$('modal').open)return;
+ const i=r.dest==='span'?-1:screens.findIndex(m=>m.id===r.dest);
+ if(i<0&&(r.dest!=='span'||screens.length<2))return;
+ let file,slot='';
+ if(r.mode==='daynight'){slot=daytime(r)?'day':'night';file=r[slot];if(r.slot===slot||!files.includes(file))return}
+ else{
+  if(Date.now()-r.at<state.minutes*60000)return;
+  const list=rotationList();if(!list.length)return;
+  file=list[(list.indexOf(r.last)+1)%list.length];
+ }
+ const j=job(i);j.file=file;j.edit=state.edits[JSON.stringify([dest(i),file])]||baseEdit();
+ r.at=Date.now();save();
+ try{await output('apply',j);Object.assign(r,{last:file,slot})}catch(e){error(e)}
+}
 function schedule(){
- const pool=select([['favorites',t('favorites')],['all',t('all')]],state.pool,v=>{state.pool=v;save()});
- const minutes=select([5,15,30,60,120].map(n=>[n,n+' '+t('minutes')]),state.minutes,v=>{state.minutes=+v;save()});
- const toggle=button(t(rotation?'stop':'start'),()=>{
-   if(rotation){clearInterval(rotation);rotation=null}
-   else {
-    const list=()=>state.pool==='favorites'?files.filter(f=>state.favs.includes(f)):files;
-    if(!list().length){$('content').append(el('p','',t('empty')));return}
-    const current=target();let last=photo();
-    rotation=setInterval(async()=>{
-      if(busy||$('modal').open)return;
-      const arr=list();if(!arr.length)return;
-      const file=arr[(arr.indexOf(last)+1)%arr.length];last=file;
-      const j=job(current);j.file=file;j.edit=state.edits[JSON.stringify([dest(current),file])]||baseEdit();await output('apply',j);
-    },state.minutes*60000);
-   }
-   status();$('modal').close();
+ const r=state.rot;
+ const mode=select([['interval',t('interval')],['daynight',t('schedule')]],r.mode,v=>{r.mode=v;save();schedule()});
+ const options=[row(t('rotate'),mode)];
+ if(r.mode==='interval'){
+  options.push(row(t('library'),select([['favorites',t('favorites')],['all',t('all')]],state.pool,v=>{state.pool=v;save()})),
+   row(t('interval'),select([5,15,30,60,120].map(n=>[n,n+' '+t('minutes')]),state.minutes,v=>{state.minutes=+v;save()})));
+ }else for(const k of ['day','night']){
+  const at=el('input');at.type='time';at.value=r[k+'At'];at.onchange=()=>{if(at.value){r[k+'At']=at.value;r.slot='';save()}};
+  const slot=row(t(k),at,select([['','—'],...files.map(f=>[f,pretty(f)+(state.sources[f]||f.includes(' (IA ')?' · '+t('after'):'')])],r[k],v=>{r[k]=v;r.slot='';save()}));slot.classList.add('slot');options.push(slot);
+ }
+ for(const o of options)for(const c of o.querySelectorAll('select,input'))c.disabled=r.on;
+ const where=el('p','note',t('target')+': '+(r.on?destLabel(r.dest):state.span?t('span'):label(selected)));
+ const toggle=button(t(r.on?'stop':'start'),()=>{
+  if(r.on)r.on=false;
+  else{
+   const ready=r.mode==='interval'?rotationList().length:files.includes(r.day)&&files.includes(r.night);
+   if(!ready){$('content').append(el('p','warning',t('empty')));return}
+   Object.assign(r,{on:true,dest:dest(),at:Date.now(),slot:'',last:photo()});
+  }
+  save();status();$('modal').close();tick();
  },'accent');
- pool.disabled=minutes.disabled=!!rotation;
- dialog(t('rotate'),el('p','',t('rotationHint')),row(t('library'),pool),row(t('interval'),minutes),toggle);
+ dialog(t('rotate'),el('p','',t('rotationHint')),...options,where,toggle);
+}
+// Detecta monitores conectados, desconectados o reordenados sin reiniciar.
+async function watchDisplays(){
+ if(busy||painting)return;
+ let now;try{now=await invoke('displays')}catch{return}
+ if(JSON.stringify(now)===JSON.stringify(screens))return;
+ screens=now;selected=Math.min(selected,screens.length-1);
+ screens.forEach(m=>state.cal[m.id]??={offset:0,b:0,s:0,t:0,m:0,...config[m.id]});
+ $('monitors').replaceChildren();message(t('displaysChanged'));refresh();
 }
 async function init(){
  const data=await invoke('studio');({files,models,monitors:screens}=data);
  const initial=data.initial.split(/\r?\n/);
  storage='duo-alpha2-'+(data.scope||'local');
  state={theme:'amber',lang:'es',span:screens.length>1,cal:{},gap:0,photos:{},favs:[],tags:{},sources:{},edits:{},model:models[0],cpu:false,factor:2,pool:'favorites',minutes:15};
- const config={};
+ config={};
  for(const line of initial){
   const [k,v]=line.split('=');
   if(k==='separacion')state.gap=+v;
@@ -382,7 +449,10 @@ async function init(){
    if(k==='y')c.offset=+nums[0];else [c.b,c.s,c.t,c.m]=nums.map(Number);
   }
  }
- try{Object.assign(state,JSON.parse(localStorage.getItem(storage)||'{}'))}catch{}
+ // Migración única desde el almacenamiento de WebView2 de la alfa 2.
+ const saved=await invoke('load_settings');
+ try{Object.assign(state,JSON.parse(saved??localStorage.getItem(storage)??'{}'))}catch{}
+ state.rot={...baseRotation(),...state.rot,slot:''};
  screens.forEach(m=>state.cal[m.id]??={offset:0,b:0,s:0,t:0,m:0,...config[m.id]});
  if(!models.includes(state.model))state.model=models[0];
  for(const id in state.photos)if(!files.includes(state.photos[id]))delete state.photos[id];
@@ -404,5 +474,6 @@ async function init(){
  });
  window.onresize=()=>{layout();requestPaint()};
  $('support').append(el('i'),el('i'));theme();language();
+ setInterval(tick,20000);setInterval(watchDisplays,4000);tick();
 }
 init().catch(error);
