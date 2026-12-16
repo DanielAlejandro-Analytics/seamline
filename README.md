@@ -1,4 +1,35 @@
-# Duo fondos · 3.0.0-alpha.1
+# Duo fondos · 3.0.0-alpha.2
+
+La interfaz de escritorio se ejecuta en Tauri 2 con WebView2. Abre `tauri-dist\DuoFondosTauri.exe` en Windows x64. Conserva junto a él `DuoBridge.exe` y `WebView2Loader.dll`. Se necesitan WebView2 Runtime, .NET Framework 4.8 y una carpeta con permiso de escritura.
+
+## Probar la interfaz
+
+1. Elige Ocaso, Boreal o Bruma. Cambia entre **Extendido** y **Por pantalla**. En el segundo modo selecciona un monitor.
+2. Ajusta el encuadre y la calibración. **Guardar como** genera un PNG sin modificar el escritorio. En modo extendido incluye el espacio del marco.
+3. **Subir imagen** añade copias en `Fondos`. El menú de la tarjeta permite clasificar para una o dos pantallas. Las retiradas pasan a `Archivadas`. Temas, favoritos y ajustes viven en el perfil local de WebView2, separados por carpeta.
+4. En la copia local con motor opcional, **Mejorar** abre al terminar un comparador con divisor móvil. Para volver a comparar conserva ambos archivos. Los modelos y `ncnn.dll` se excluyen del paquete básico y del repositorio.
+5. **Aplicar** y la rotación cambian el escritorio real. Evita dos rotaciones simultáneas. La rotación funciona durante la sesión. Desde el menú puedes minimizar a la bandeja y restaurar con un clic en el icono o abriendo de nuevo el ejecutable.
+
+## Desarrollo en Windows x64
+
+`ui/` contiene HTML, CSS y JavaScript local en cuatro idiomas. `desktop/` integra Tauri con `duo-core` para vista previa y exportación. `bridge/` reutiliza la integración COM y ncnn de C# sin iniciar WinForms. Por ahora se conserva ese auxiliar. Quedan pendientes la programación día/noche, inicio automático, gestión completa de modelos y comprobación física en monitores. El botón de donación espera una URL.
+
+Ejecutar en PowerShell desde la raíz con Cargo y el toolchain x86_64-pc-windows-gnu, GCC UCRT64, windres y el compilador de .NET Framework. La instalación privada bajo `.tools` se detecta si existe. En otra máquina preparar las herramientas en PATH y definir RC como windres. Los archivos Cargo.lock fijan las dependencias. La primera compilación necesita acceso a las dependencias de Cargo.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build-tauri.ps1
+. .\env.ps1
+if (Test-Path .\.tools\ucrt64\bin) { $env:PATH="$PWD\.tools\ucrt64\bin;$env:PATH" }
+$env:RC="windres"
+cargo test --release --locked
+cargo test --release --locked --manifest-path desktop/Cargo.toml
+cargo clippy --release --locked --manifest-path desktop/Cargo.toml --all-targets -- -D warnings
+```
+
+El directorio `tauri-dist` es para pruebas locales. Revisa licencias y distribución antes de publicar. `build.ps1` sigue siendo el flujo anterior.
+
+## Referencia de la alfa 1
+
 
 Primer paso de la migración de la versión 2.8.0. La aplicación funciona en Windows x64 con .NET Framework 4.8 y el motor de imagen en Rust. Esta copia de desarrollo tiene su propia biblioteca, configuración, identificador de instancia y entrada opcional de inicio. La instalación anterior se conserva por separado.
 

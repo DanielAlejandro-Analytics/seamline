@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Duo fondos · Rust</title>
+<link rel="stylesheet" href="studio.css">
+<script src="lang.js" defer></script><script src="app.js" defer></script>
+</head>
+<body>
+<header><img class="logo" src="logo.png" alt=""><div class="brand"><b>Duo fondos</b><small data-t="studio"></small></div>
+<button id="donate" class="donate" data-icon="heart" data-t="donate"></button>
+<div class="spacer"></div>
+<button id="calibrate" data-icon="sliders" data-t="calibrate"></button>
+<select id="model"></select>
+<button id="enhance" class="accent" data-icon="spark" data-t="enhance"></button>
+<button id="save" class="accent" data-icon="download" data-t="save"></button>
+<button id="menu" data-icon="menu"></button></header>
+<main>
+<div id="scene"><div id="support"></div><div id="monitors"></div></div>
+<aside class="glass">
+<div id="controls"></div>
+<div class="foot"><button id="apply" class="accent"></button><div role="status" id="status"></div></div>
+</aside>
+<section id="library" class="glass">
+<div class="line"><strong data-t="library"></strong><div id="filters"></div><div class="spacer"></div>
+<button id="gallery" class="mini" data-icon="grid"></button>
+<button id="back" class="mini" data-icon="back"></button><button id="next" class="mini" data-icon="next"></button></div>
+<div id="strip"></div>
+</section>
+</main>
+<div id="popup" hidden class="glass"></div>
+<dialog id="modal" class="glass"><div class="line"><h2 id="title"></h2><button id="close" data-icon="close" class="mini"></button></div><div id="content"></div></dialog>
+<div id="toast" role="alert" hidden></div>
+</body></html>
