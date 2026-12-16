@@ -20,8 +20,8 @@ static class RustRenderer
         public float Vertical,Horizontal,Zoom,NativeScale;
         public int Brightness,Contrast,Saturation,Warmth;
     }
-    [DllImport("duo_core.dll", CallingConvention=CallingConvention.Cdecl,ExactSpelling=true)]
-    static extern int duo_render_v1(Frame src,IntPtr input,Frame dst,IntPtr output,View view);
+    [DllImport("seamline_core.dll", CallingConvention=CallingConvention.Cdecl,ExactSpelling=true)]
+    static extern int seamline_render_v1(Frame src,IntPtr input,Frame dst,IntPtr output,View view);
 
     public static Bitmap Single(Image src,int width,int height,int fit,float v,float px,float hs,PhotoEdit edit)
     {
@@ -51,9 +51,9 @@ static class RustRenderer
                     var result=parts[i]=new Bitmap(sizes[i].Width,sizes[i].Height,PixelFormat.Format24bppRgb);
                     var output=result.LockBits(new Rectangle(Point.Empty,sizes[i]),ImageLockMode.WriteOnly,result.PixelFormat);
                     try {
-                        int code=duo_render_v1(new Frame(input,input.PixelFormat==PixelFormat.Format24bppRgb?3:4),input.Scan0,
+                        int code=seamline_render_v1(new Frame(input,input.PixelFormat==PixelFormat.Format24bppRgb?3:4),input.Scan0,
                             new Frame(output,3),output.Scan0,view);
-                        if(code!=0)throw new InvalidOperationException("duo_render_v1 · "+code);
+                        if(code!=0)throw new InvalidOperationException("seamline_render_v1 · "+code);
                     } finally { result.UnlockBits(output); }
                 }
             } finally { bmp.UnlockBits(input); }

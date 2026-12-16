@@ -10,8 +10,8 @@ try {
     if($LASTEXITCODE){throw 'Rust build'}
     cargo test --locked --release
     if($LASTEXITCODE){throw 'Rust tests'}
-    if(!(Test-Path dist\duo_core.dll)){throw 'Run build.ps1 first'}
-    if((Get-FileHash dist\duo_core.dll).Hash -ne (Get-FileHash target\release\duo_core.dll).Hash){throw 'Rebuild dist'}
+    if(!(Test-Path dist\seamline_core.dll)){throw 'Run build.ps1 first'}
+    if((Get-FileHash dist\seamline_core.dll).Hash -ne (Get-FileHash target\release\seamline_core.dll).Hash){throw 'Rebuild dist'}
     foreach($lang in 'es','en','pt','hi'){
         powershell -NoProfile -ExecutionPolicy Bypass -File .\app\tests\regression.ps1 -Language $lang
         if($LASTEXITCODE){throw "Regression failed: $lang"}

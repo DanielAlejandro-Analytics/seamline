@@ -16,6 +16,7 @@ type Res<T> = Result<T, String>;
 fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
+/// Carpeta del programa: el .exe, `ncnn.dll` y los modelos que vengan con él.
 fn root() -> PathBuf {
     std::env::current_exe()
         .unwrap()
@@ -23,10 +24,78 @@ fn root() -> PathBuf {
         .unwrap()
         .to_owned()
 }
+/// Portable si junto al .exe hay `portable.txt`: entonces todo vive en esa carpeta.
+fn portable() -> bool {
+    root().join("portable.txt").is_file()
+}
+/// Datos del usuario. Instalada: `%LOCALAPPDATA%\dev.seamline.desktop` (el identificador de
+/// `tauri.conf.json`), porque el programa se instala en `%LOCALAPPDATA%\Seamline` y su
+/// desinstalador borra esa carpeta; la casilla «borrar datos» del desinstalador borra esta.
+fn data() -> PathBuf {
+    static DATA: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+    DATA.get_or_init(|| {
+        if portable() || cfg!(test) {
+            return root();
+        }
+        std::env::var_os("LOCALAPPDATA")
+            .map(PathBuf::from)
+            .unwrap_or_else(root)
+            .join("dev.seamline.desktop")
+    })
+    .clone()
+}
+/// Biblioteca. Instalada: `Imágenes\Seamline`, a la vista del usuario y fuera del desinstalador.
+fn library() -> PathBuf {
+    static LIB: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+    LIB.get_or_init(|| {
+        if portable() || cfg!(test) {
+            return root().join("Fondos");
+        }
+        pictures().unwrap_or_else(data).join("Seamline")
+    })
+    .clone()
+}
+fn pictures() -> Option<PathBuf> {
+    use windows::Win32::UI::Shell::{FOLDERID_Pictures, KF_FLAG_DEFAULT, SHGetKnownFolderPath};
+    unsafe {
+        let p = SHGetKnownFolderPath(&FOLDERID_Pictures, KF_FLAG_DEFAULT, None).ok()?;
+        let path = p.to_string().ok().map(PathBuf::from);
+        windows::Win32::System::Com::CoTaskMemFree(Some(p.0 as _));
+        path
+    }
+}
 fn dir(name: &str) -> Res<PathBuf> {
-    let path = root().join(name);
+    let path = match name {
+        "Fondos" => library(),
+        "Archivadas" => library().join("Archivadas"),
+        _ => data().join(name),
+    };
     fs::create_dir_all(&path).map_err(err)?;
     Ok(path)
+}
+/// Mueve `from` a `to`. Si están en discos distintos (Imágenes en D: u OneDrive), copia a un
+/// temporal junto a `to` y lo renombra, para que la biblioteca nunca vea un archivo a medias.
+fn publish(from: &Path, to: &Path) -> Res<()> {
+    if fs::rename(from, to).is_ok() {
+        return Ok(());
+    }
+    let part = to.with_extension("part");
+    let copied = fs::copy(from, &part).and_then(|_| fs::rename(&part, to));
+    if copied.is_err() {
+        let _ = fs::remove_file(&part);
+    }
+    copied.map_err(err)?;
+    let _ = fs::remove_file(from);
+    Ok(())
+}
+/// Carpeta de un modelo: primero los importados (datos) y luego los que trae el programa.
+fn models_for(model: &str) -> PathBuf {
+    let own = data().join("modelos");
+    if own.join(format!("{model}.param")).is_file() {
+        own
+    } else {
+        root().join("modelos")
+    }
 }
 fn time() -> u128 {
     SystemTime::now()
@@ -71,9 +140,14 @@ fn valid(name: &str) -> bool {
             "jpg" | "jpeg" | "png" | "bmp" | "webp"
         )
 }
+/// Nombre reservado para la imagen de diagnóstico: Windows no admite «:» en un nombre de archivo.
+const TEST: &str = ":prueba";
 fn source(name: &str) -> Res<PathBuf> {
+    if name == TEST {
+        return test_pattern();
+    }
     if !valid(name) {
-        return Err("Archivo invÃ¡lido".into());
+        return Err("Archivo inválido".into());
     }
     let p = dir("Fondos")?.join(name);
     if !p.symlink_metadata().map_err(err)?.is_file() {
@@ -108,11 +182,11 @@ fn studio() -> Res<Value> {
             root().join("ncnn.dll").is_file()
                 && ["param", "bin"]
                     .iter()
-                    .all(|ext| root().join("modelos").join(format!("{m}.{ext}")).is_file())
+                    .all(|ext| models_for(m).join(format!("{m}.{ext}")).is_file())
         })
         .collect();
-    let initial = fs::read_to_string(root().join("initial.txt")).unwrap_or_default();
-    Ok(json!({"monitors":screens,"files":list,"models":models,"initial":initial,"scope":root()}))
+    let initial = fs::read_to_string(data().join("initial.txt")).unwrap_or_default();
+    Ok(json!({"monitors":screens,"files":list,"models":models,"initial":initial,"scope":data()}))
 }
 #[tauri::command]
 async fn pick() -> Res<Vec<String>> {
@@ -125,9 +199,9 @@ async fn pick() -> Res<Vec<String>> {
         let name = path
             .file_name()
             .and_then(|s| s.to_str())
-            .ok_or("Nombre invÃ¡lido")?;
+            .ok_or("Nombre inválido")?;
         if !valid(name) {
-            return Err("Formato invÃ¡lido".into());
+            return Err("Formato inválido".into());
         }
         render::preview(&path, 64)?;
         let mut to = dir("Fondos")?.join(name);
@@ -151,12 +225,102 @@ async fn pick() -> Res<Vec<String>> {
 }
 #[tauri::command]
 fn archive(file: String) -> Res<()> {
+    if file == TEST {
+        return Err("Archivo inválido".into());
+    }
     let p = source(&file)?;
     fs::rename(p, dir("Archivadas")?.join(format!("{}-{file}", time()))).map_err(err)
+}
+/// Envía la foto a la papelera de Windows, de donde se puede recuperar.
+#[tauri::command]
+fn trash(file: String) -> Res<()> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows::Win32::UI::Shell::{
+        FO_DELETE, FOF_ALLOWUNDO, FOF_NOCONFIRMATION, FOF_NOERRORUI, FOF_SILENT, SHFILEOPSTRUCTW,
+        SHFileOperationW,
+    };
+    if file == TEST {
+        return Err("Archivo inválido".into());
+    }
+    let p = source(&file)?;
+    // pFrom es una lista terminada en doble nulo.
+    let from: Vec<u16> = p.as_os_str().encode_wide().chain([0, 0]).collect();
+    let mut op = SHFILEOPSTRUCTW {
+        wFunc: FO_DELETE,
+        pFrom: windows::core::PCWSTR(from.as_ptr()),
+        fFlags: (FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_SILENT).0 as u16,
+        ..Default::default()
+    };
+    let code = unsafe { SHFileOperationW(&mut op) };
+    if code != 0 || op.fAnyOperationsAborted.as_bool() || p.exists() {
+        return Err(format!("No se pudo enviar a la papelera ({code})"));
+    }
+    Ok(())
+}
+/// Diagonales para alinear las pantallas, escala de grises y espectro para comparar brillo, saturación y color.
+/// Se genera una vez en Recursos; cambia el número del nombre si cambia el dibujo.
+fn test_pattern() -> Res<PathBuf> {
+    let p = dir("Recursos")?.join("prueba-1.png");
+    if !p.is_file() {
+        png(&p, &pattern(7680, 2880))?;
+    }
+    Ok(p)
+}
+fn pattern(w: u32, h: u32) -> image::RgbImage {
+    const LINES: [(f32, [u8; 3]); 6] = [
+        (45.0, [255, 80, 80]),
+        (-45.0, [80, 220, 120]),
+        (30.0, [90, 160, 255]),
+        (-30.0, [255, 210, 60]),
+        (60.0, [80, 220, 120]),
+        (-60.0, [255, 80, 80]),
+    ];
+    let dirs = LINES.map(|(a, c)| (a.to_radians().sin_cos(), c));
+    image::RgbImage::from_fn(w, h, |x, y| {
+        let v = y as f32 / h as f32;
+        let u = x as f32 / w as f32;
+        if (0.10..0.20).contains(&v) {
+            // 16 pasos de gris: con buen brillo se distinguen todos, también los dos más oscuros.
+            let g = ((u * 16.0).floor().min(15.0) * 17.0) as u8;
+            return image::Rgb([g; 3]);
+        }
+        if (0.80..0.88).contains(&v) {
+            return image::Rgb(hue(u * 360.0));
+        }
+        if (0.88..0.94).contains(&v) {
+            return image::Rgb([(u * 255.0) as u8; 3]);
+        }
+        if y.abs_diff(h / 2) < 4 {
+            return image::Rgb([255; 3]);
+        }
+        let (fx, fy) = (x as f32, y as f32);
+        for ((sin, cos), c) in dirs {
+            if (fy * cos - fx * sin).rem_euclid(900.0) < 10.0 {
+                return image::Rgb(c);
+            }
+        }
+        if x % 160 < 2 || y % 160 < 2 {
+            image::Rgb([45, 50, 65])
+        } else {
+            image::Rgb([18, 20, 28])
+        }
+    })
+}
+fn hue(deg: f32) -> [u8; 3] {
+    let f = |n: f32| {
+        let k = (n + deg / 60.0) % 6.0;
+        ((1.0 - (k.min(4.0 - k).clamp(0.0, 1.0))) * 255.0) as u8
+    };
+    [f(5.0), f(3.0), f(1.0)]
 }
 #[tauri::command]
 async fn thumb(file: String, width: u32) -> Res<(String, u32, u32)> {
     render::preview(&source(&file)?, width)
+}
+/// Píxeles que necesita la foto para cubrir el destino sin ampliarse: Mejorar elige la escala con esto.
+#[tauri::command]
+fn canvas(screens: Vec<Monitor>, job: Job) -> Res<(i32, i32)> {
+    render::canvas(&screens, &job)
 }
 #[tauri::command]
 async fn paint(screens: Vec<Monitor>, job: Job, index: usize, width: u32) -> Res<String> {
@@ -222,13 +386,13 @@ async fn export(screens: Vec<Monitor>, job: Job) -> Res<Option<String>> {
     }
     let img = render::frame(&path, &screens, &job, None, None)?;
     png(&out, &img)?;
-    Ok(Some(format!("{} Ã— {}", img.width(), img.height())))
+    Ok(Some(format!("{} × {}", img.width(), img.height())))
 }
 #[tauri::command]
 async fn apply(screens: Vec<Monitor>, job: Job) -> Res<()> {
     let actual = monitors()?;
     if actual != screens {
-        return Err("CambiÃ³ la disposiciÃ³n de las pantallas. Vuelve a abrir Duo fondos.".into());
+        return Err("Cambió la disposición de las pantallas. Vuelve a abrir Seamline.".into());
     }
     let src = source(&job.file)?;
     let mut entries = vec![];
@@ -265,9 +429,9 @@ fn progress(cancel: bool) -> i32 {
     }
     PROGRESS.load(SeqCst)
 }
-fn upscale(file: String, model: String, cpu: bool, factor: u32) -> Res<String> {
-    if !MODELS.contains(&model.as_str()) || !(2..=4).contains(&factor) {
-        return Err("Modelo o escala invÃ¡lidos".into());
+fn upscale(file: String, model: String, cpu: bool, factor: f64) -> Res<String> {
+    if !MODELS.contains(&model.as_str()) || !(factor > 1.0 && factor <= 4.0) {
+        return Err("Modelo o escala inválidos".into());
     }
     PROGRESS
         .compare_exchange(-1, 0, SeqCst, SeqCst)
@@ -276,7 +440,9 @@ fn upscale(file: String, model: String, cpu: bool, factor: u32) -> Res<String> {
     CANCEL.store(false, SeqCst);
     let src = source(&file)?;
     let (w, h) = image::image_dimensions(&src).map_err(err)?;
-    if w as u64 * h as u64 > 144_000_000 / u64::from(factor * factor) {
+    // Los bloques se arman al entero superior antes de reducir: ese es el tamaño que ocupa memoria.
+    let whole = factor.ceil() as u64;
+    if w as u64 * h as u64 > 144_000_000 / (whole * whole) {
         return Err("La salida supera 144 MP.".into());
     }
     let name = format!(
@@ -288,8 +454,8 @@ fn upscale(file: String, model: String, cpu: bool, factor: u32) -> Res<String> {
             .take(80)
             .collect::<String>(),
         model,
-        w * factor,
-        h * factor,
+        ai::scaled(w, h, factor).0,
+        ai::scaled(w, h, factor).1,
         time()
     );
     let dest = dir("Fondos")?.join(&name);
@@ -336,14 +502,14 @@ fn upscale(file: String, model: String, cpu: bool, factor: u32) -> Res<String> {
         if !status.success() {
             return Err(last.unwrap_or_else(|| "Error de IA".into()));
         }
-        fs::rename(&temp, &dest).map_err(err)?;
+        publish(&temp, &dest)?;
         Ok(name)
     })();
     let _ = fs::remove_file(temp);
     result
 }
 #[tauri::command]
-async fn enhance(file: String, model: String, cpu: bool, factor: u32) -> Res<String> {
+async fn enhance(file: String, model: String, cpu: bool, factor: f64) -> Res<String> {
     tauri::async_runtime::spawn_blocking(move || upscale(file, model, cpu, factor))
         .await
         .map_err(err)?
@@ -352,7 +518,7 @@ const SETTINGS: &str = "ajustes.json";
 /// Ajustes de la interfaz junto al ejecutable, para poder respaldarlos y moverlos con la app.
 #[tauri::command]
 fn load_settings() -> Res<Option<String>> {
-    match fs::read_to_string(root().join(SETTINGS)) {
+    match fs::read_to_string(data().join(SETTINGS)) {
         Ok(text) => Ok(Some(text)),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(e) => Err(err(e)),
@@ -364,9 +530,10 @@ fn save_settings(text: String) -> Res<()> {
         return Err("Ajustes demasiado grandes".into());
     }
     serde_json::from_str::<serde_json::Map<String, Value>>(&text).map_err(err)?;
-    let temp = root().join(format!("{SETTINGS}.tmp"));
+    fs::create_dir_all(data()).map_err(err)?;
+    let temp = data().join(format!("{SETTINGS}.tmp"));
     fs::write(&temp, text).map_err(err)?;
-    fs::rename(&temp, root().join(SETTINGS)).map_err(err)
+    fs::rename(&temp, data().join(SETTINGS)).map_err(err)
 }
 #[tauri::command]
 fn autostart(on: Option<bool>) -> Res<bool> {
@@ -384,8 +551,13 @@ async fn displays() -> Res<Vec<Monitor>> {
 #[tauri::command]
 async fn model_list() -> Res<Value> {
     tauri::async_runtime::spawn_blocking(|| {
-        let list: Vec<Value> = ai::inventory(&root().join("modelos"))
+        // Por modelo, el estado mejor entre los importados y los que trae el programa.
+        let own = ai::inventory(&data().join("modelos"));
+        let bundled = ai::inventory(&root().join("modelos"));
+        let list: Vec<Value> = own
             .into_iter()
+            .zip(bundled)
+            .map(|(a, b)| if a.1 == "ok" || b.1 != "ok" { a } else { b })
             .map(|(name, state, bytes)| json!({"name":name,"state":state,"bytes":bytes}))
             .collect();
         json!({"engine":root().join("ncnn.dll").is_file(),"models":list})
@@ -422,7 +594,7 @@ async fn model_import() -> Res<Option<String>> {
 #[tauri::command]
 async fn model_test(model: String, cpu: bool) -> Res<String> {
     if !MODELS.contains(&model.as_str()) {
-        return Err("Modelo invÃ¡lido".into());
+        return Err("Modelo inválido".into());
     }
     tauri::async_runtime::spawn_blocking(move || {
         let out = Command::new(std::env::current_exe().map_err(err)?)
@@ -457,7 +629,7 @@ fn restore(app: &tauri::AppHandle) {
     }
 }
 fn main() {
-    // El proceso hijo de IA no debe pasar por la instancia Ãºnica ni abrir ventana.
+    // El proceso hijo de IA no debe pasar por la instancia única ni abrir ventana.
     let args: Vec<String> = std::env::args().collect();
     match args.get(1).map(String::as_str) {
         Some("--ai") => std::process::exit(ai::child(&args[2..])),
@@ -472,7 +644,7 @@ fn main() {
         .setup(move |app| {
             tauri::tray::TrayIconBuilder::new()
                 .icon(app.default_window_icon().unwrap().clone())
-                .tooltip("Duo fondos Â· Tauri")
+                .tooltip("Seamline")
                 .on_tray_icon_event(|tray, event| {
                     if let tauri::tray::TrayIconEvent::Click {
                         button_state: tauri::tray::MouseButtonState::Up,
@@ -501,8 +673,10 @@ fn main() {
             studio,
             pick,
             archive,
+            trash,
             thumb,
             paint,
+            canvas,
             export,
             apply,
             enhance,
@@ -517,5 +691,5 @@ fn main() {
             model_test
         ])
         .run(tauri::generate_context!())
-        .expect("Duo fondos");
+        .expect("Seamline");
 }

@@ -786,27 +786,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "92773504d58c093f6de2459af4af33faa518c13451eb8f2b5698ed3d36e7c813"
 
 [[package]]
-name = "duo-core"
-version = "0.1.0"
-
-[[package]]
-name = "duo-tauri"
-version = "3.0.0-alpha.3"
-dependencies = [
- "base64 0.22.1",
- "duo-core",
- "image",
- "rfd",
- "serde",
- "serde_json",
- "sha2",
- "tauri",
- "tauri-build",
- "tauri-plugin-single-instance",
- "windows",
-]
-
-[[package]]
 name = "dyn-clone"
 version = "1.0.20"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2669,6 +2648,27 @@ name = "scopeguard"
 version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
+
+[[package]]
+name = "seamline"
+version = "3.0.0-alpha.3"
+dependencies = [
+ "base64 0.22.1",
+ "image",
+ "rfd",
+ "seamline-core",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-single-instance",
+ "windows",
+]
+
+[[package]]
+name = "seamline-core"
+version = "0.1.0"
 
 [[package]]
 name = "selectors"

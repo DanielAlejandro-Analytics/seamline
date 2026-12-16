@@ -1,6 +1,8 @@
-# Duo fondos · 3.0.0-alpha.3
+# Seamline · 3.0.0-alpha.3
 
-La interfaz de escritorio se ejecuta en Tauri 2 con WebView2 y ya no depende de .NET. Abre `native-dist\DuoFondosTauri.exe` en Windows x64 y conserva `WebView2Loader.dll` junto a él. Se necesitan WebView2 Runtime y una carpeta con permiso de escritura. La alfa 2 sigue en `tauri-dist` con su auxiliar `DuoBridge.exe`. Ambas comparten identificador de instancia única: si una está abierta, abrir la otra solo trae la primera al frente.
+Un fondo continuo para todas tus pantallas. Antes se llamaba «Duo fondos».
+
+La interfaz de escritorio se ejecuta en Tauri 2 con WebView2 y ya no depende de .NET. Abre `native-dist\Seamline.exe` en Windows x64 y conserva `WebView2Loader.dll` junto a él. Se necesitan WebView2 Runtime y una carpeta con permiso de escritura. La alfa 2 sigue en `tauri-dist` con su auxiliar `DuoBridge.exe`. Ambas comparten identificador de instancia única: si una está abierta, abrir la otra solo trae la primera al frente.
 
 ## Probar la interfaz
 
@@ -12,7 +14,7 @@ La interfaz de escritorio se ejecuta en Tauri 2 con WebView2 y ya no depende de 
 
 ## Desarrollo en Windows x64
 
-`ui/` contiene HTML, CSS y JavaScript local en cuatro idiomas. `desktop/` integra Tauri con `duo-core` para vista previa y exportación. `desktop/src/wallpaper.rs` detecta monitores y aplica fondos con `IDesktopWallpaper`, verifica la disposición y restaura los fondos anteriores si falla a medias. `desktop/src/ai.rs` carga `ncnn.dll` en tiempo de ejecución, comprueba el SHA-256 de los cuatro modelos y amplía por bloques. La IA corre en el mismo ejecutable con `--ai` como proceso hijo: cancelar lo termina y un fallo del controlador no cierra la interfaz. `build-tauri.ps1` copia `ncnn.dll` y `modelos` de `tauri-dist` si existen. Los ajustes se guardan en `ajustes.json` junto al ejecutable (la primera vez se migran desde WebView2 si existen en la misma carpeta). La rotación por intervalo o por día y noche sigue activa al reabrir. Configuración permite iniciar con Windows en la bandeja (valor `DuoFondosTauri` en Run del usuario, con `--bandeja`) y gestionar modelos: estado, importación por contenido verificado y prueba en un proceso aparte (`--probe`). Los cambios de monitores se detectan cada 4 s. Falta la comprobación física en monitores. El botón de donación espera una URL.
+`ui/` contiene HTML, CSS y JavaScript local en cuatro idiomas. `desktop/` integra Tauri con `seamline-core` para vista previa y exportación. `desktop/src/wallpaper.rs` detecta monitores y aplica fondos con `IDesktopWallpaper`, verifica la disposición y restaura los fondos anteriores si falla a medias. `desktop/src/ai.rs` carga `ncnn.dll` en tiempo de ejecución, comprueba el SHA-256 de los cuatro modelos y amplía por bloques. La IA corre en el mismo ejecutable con `--ai` como proceso hijo: cancelar lo termina y un fallo del controlador no cierra la interfaz. `build-tauri.ps1` copia `ncnn.dll` y `modelos` de `tauri-dist` si existen. Los ajustes se guardan en `ajustes.json` junto al ejecutable (la primera vez se migran desde WebView2 si existen en la misma carpeta). La rotación por intervalo o por día y noche sigue activa al reabrir. Configuración permite iniciar con Windows en la bandeja (valor `DuoFondosTauri` en Run del usuario, con `--bandeja`) y gestionar modelos: estado, importación por contenido verificado y prueba en un proceso aparte (`--probe`). Los cambios de monitores se detectan cada 4 s. Falta la comprobación física en monitores. El botón de donación espera una URL.
 
 Ejecutar en PowerShell desde la raíz con Cargo y el toolchain x86_64-pc-windows-gnu, GCC UCRT64, windres y el compilador de .NET Framework. La instalación privada bajo `.tools` se detecta si existe. En otra máquina preparar las herramientas en PATH y definir RC como windres. Los archivos Cargo.lock fijan las dependencias. La primera compilación necesita acceso a las dependencias de Cargo.
 
@@ -35,9 +37,9 @@ Primer paso de la migración de la versión 2.8.0. La aplicación funciona en Wi
 
 ## Probar sin cambiar el fondo
 
-Abre `dist\DuoFondos.exe`, añade una copia de una imagen desde **Subir imagen** y elige **Extendido**. Mueve el encuadre, edita el color y prueba **Guardar como**. El PNG extendido contiene el lienzo completo, incluido el marco. **Aplicar** y la automatización sí cambian el escritorio de Windows, compartido por ambas aplicaciones. Evita activar rotación en las dos a la vez.
+Abre `dist\DuoFondos.exe` (versión C# anterior, conserva su nombre), añade una copia de una imagen desde **Subir imagen** y elige **Extendido**. Mueve el encuadre, edita el color y prueba **Guardar como**. El PNG extendido contiene el lienzo completo, incluido el marco. **Aplicar** y la automatización sí cambian el escritorio de Windows, compartido por ambas aplicaciones. Evita activar rotación en las dos a la vez.
 
-Mantén `duo_core.dll` junto al ejecutable. La edición básica funciona sin IA. La edición local con IA usa además `ncnn.dll` y `modelos`. Esos componentes quedan fuera de Git y del ZIP básico.
+Mantén `seamline_core.dll` junto al ejecutable. La edición básica funciona sin IA. La edición local con IA usa además `ncnn.dll` y `modelos`. Esos componentes quedan fuera de Git y del ZIP básico.
 
 ## Compilar
 
@@ -54,7 +56,7 @@ El primer comando compila la DLL y la interfaz en dist y ejecuta la autoprueba. 
 
 - `src/lib.rs` calcula el encuadre en un espacio lógico común con coordenadas relativas al rectángulo envolvente. Cada pantalla se muestrea a su resolución nativa. Centrar usa el inverso de la mayor densidad como escala lógica.
 - `src/filter.rs` implementa interpolación bicúbica Catmull-Rom separable, antialias al reducir, caché de filas y un máximo de ocho hilos por render. Aplica los ajustes fotográficos y compone alfa sobre negro. La reducción extrema puede recalcular filas para acotar la memoria.
-- `src/ffi.rs` expone duo_render_v1. El único código unsafe crea vistas temporales sobre los búferes bloqueados por `app/RustRenderer.cs`. La entrada es BGR24 o BGRA32 sin premultiplicar y la salida BGR24. Se requieren pasos de fila positivos y dimensiones hasta 65.536 por lado. Los errores de contrato se devuelven al anfitrión. No cambiar las estructuras de un solo lado.
+- `src/ffi.rs` expone seamline_render_v1. El único código unsafe crea vistas temporales sobre los búferes bloqueados por `app/RustRenderer.cs`. La entrada es BGR24 o BGRA32 sin premultiplicar y la salida BGR24. Se requieren pasos de fila positivos y dimensiones hasta 65.536 por lado. Los errores de contrato se devuelven al anfitrión. No cambiar las estructuras de un solo lado.
 - `app/` contiene WinForms, lectura y escritura de archivos, calibración de color por monitor, biblioteca, COM, integración de Windows e IA. El zoom y desplazamiento del editor usan también una fórmula en C# para la interacción. El motor Rust se usa para miniaturas, vista previa, exportación, aplicación y recortes de calibración.
 - `tests/pixels.rs` cubre transparencia, relleno de filas, recortes, ajuste, centrado, zoom, color, antialias y parámetros inválidos. `app/tests/` conserva las comprobaciones de integración.
 

@@ -1,7 +1,7 @@
 //! El estudio, la exportación y la aplicación comparten la misma geometría.
 //! Los ajustes de color físicos solo se usan al pedir una pantalla concreta.
 use base64::{Engine, engine::general_purpose::STANDARD};
-use duo_core::{Frame, View};
+use seamline_core::{Frame, View};
 use image::{DynamicImage, ImageDecoder, ImageReader, Limits, RgbImage, codecs::jpeg::JpegEncoder};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
@@ -40,6 +40,16 @@ pub struct Calibration {
     pub m: i32,
 }
 
+/// Ajuste de color de una sola pantalla en Extendido; se suma al de la foto.
+#[derive(Clone, Deserialize, Serialize, Debug, Default)]
+#[serde(default)]
+pub struct Tone {
+    pub brightness: i32,
+    pub contrast: i32,
+    pub saturation: i32,
+    pub warmth: i32,
+}
+
 #[derive(Clone, Deserialize, Serialize, Debug)]
 pub struct Job {
     pub file: String,
@@ -47,6 +57,8 @@ pub struct Job {
     pub gap: i32,
     pub calibration: Vec<Calibration>,
     pub edit: Edit,
+    #[serde(default)]
+    pub tones: Vec<Tone>,
 }
 
 const TOO_BIG: &str = "La imagen excede los límites del motor.";
@@ -207,10 +219,20 @@ fn geometry(
     view.horizontal = e.x as f32 / 200.;
     view.vertical = 0.5 + e.y as f32 / 100.;
     view.zoom = 1. + e.zoom as f32 / 100.;
-    view.brightness = e.brightness;
-    view.contrast = e.contrast;
-    view.saturation = e.saturation;
-    view.warmth = e.warmth;
+    let t = screen
+        .and_then(|i| job.tones.get(i))
+        .cloned()
+        .unwrap_or_default();
+    if [t.brightness, t.contrast, t.saturation, t.warmth]
+        .iter()
+        .any(|v| !(-100..=100).contains(v))
+    {
+        return Err("Ajustes de imagen inválidos.".into());
+    }
+    view.brightness = (e.brightness + t.brightness).clamp(-100, 100);
+    view.contrast = (e.contrast + t.contrast).clamp(-100, 100);
+    view.saturation = (e.saturation + t.saturation).clamp(-100, 100);
+    view.warmth = (e.warmth + t.warmth).clamp(-100, 100);
     Ok((
         view,
         Frame {
@@ -242,6 +264,11 @@ fn correct(img: &mut RgbImage, cal: &Calibration) {
     }
 }
 
+/// Tamaño en píxeles del lienzo que se aplica: el extendido completo o una pantalla.
+pub fn canvas(monitors: &[Monitor], job: &Job) -> Result<(i32, i32), String> {
+    geometry(monitors, job, None, None).map(|(_, d)| (d.width, d.height))
+}
+
 pub fn frame(
     path: &Path,
     monitors: &[Monitor],
@@ -263,12 +290,12 @@ pub fn frame(
         stride: width * channels,
         channels,
     };
-    // image opera en RGB(A) y duo_core en BGR(A).
+    // image opera en RGB(A) y seamline_core en BGR(A).
     for px in input.chunks_exact_mut(channels as usize) {
         px.swap(0, 2)
     }
     let mut output = vec![0; dst.len_bytes().ok_or(TOO_BIG)?];
-    duo_core::render(&input, src, &mut output, dst, view)
+    seamline_core::render(&input, src, &mut output, dst, view)
         .map_err(|err| format!("Render: {err:?}"))?;
     for px in output.as_chunks_mut::<3>().0 {
         px.swap(0, 2)
@@ -314,6 +341,7 @@ mod tests {
                 },
             ],
             edit: Edit::default(),
+            tones: vec![],
         };
         (vec![m, m2], job)
     }
@@ -348,6 +376,27 @@ mod tests {
         j.edit.zoom = 0;
         m[0].scale = f64::NAN;
         assert!(geometry(&m, &j, None, None).is_err());
+    }
+    #[test]
+    fn tone_per_display() {
+        let (m, mut j) = setup();
+        j.edit.brightness = 30;
+        j.tones = vec![
+            Tone::default(),
+            Tone {
+                brightness: 90,
+                ..Default::default()
+            },
+        ];
+        let (v, _) = geometry(&m, &j, Some(0), None).unwrap();
+        assert_eq!(v.brightness, 30);
+        let (v, _) = geometry(&m, &j, Some(1), None).unwrap();
+        assert_eq!(v.brightness, 100);
+        // Lienzo completo: sin tono de pantalla.
+        let (v, _) = geometry(&m, &j, None, None).unwrap();
+        assert_eq!(v.brightness, 30);
+        j.tones[0].contrast = 101;
+        assert!(geometry(&m, &j, Some(0), None).is_err());
     }
     #[test]
     fn correction_and_jpeg() {

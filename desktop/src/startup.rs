@@ -1,5 +1,5 @@
 //! Inicio con Windows: valor propio en Run del usuario actual, con `--bandeja`.
-//! Usa un nombre distinto de la 2.8 («DuoFondos») para no pisar su entrada.
+//! Usa un nombre distinto de la 2.8 («DuoFondos») y de las alfas («DuoFondosTauri»).
 use super::{Res, err};
 use windows::{
     Win32::{
@@ -13,7 +13,7 @@ use windows::{
 };
 
 pub const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
-pub const NAME: &str = "DuoFondosTauri";
+pub const NAME: &str = "Seamline";
 
 fn command() -> Res<String> {
     let exe = std::env::current_exe().map_err(err)?;
@@ -92,7 +92,7 @@ mod tests {
     /// Usa una clave de prueba propia: nunca toca Run.
     #[test]
     fn round_trip() {
-        let key = r"Software\DuoFondosPrueba";
+        let key = r"Software\SeamlinePrueba";
         set(key, NAME, false).unwrap();
         assert!(!enabled(key, NAME));
         set(key, NAME, true).unwrap();

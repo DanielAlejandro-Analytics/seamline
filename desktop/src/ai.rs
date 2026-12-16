@@ -1,7 +1,9 @@
 //! Mejora con IA (Real-ESRGAN sobre ncnn + Vulkan) en un proceso hijo `--ai`.
 //! Un fallo del controlador o una cancelación (kill) no cierran la interfaz.
 //! Misma receta que la 2.8: bloques con margen replicado, resultado ×S reducido al factor pedido.
-use super::{Res, dir, err, fingerprint, root, source, valid};
+//! Una escala con decimales se hace en dos pasos: bloques al entero superior y una sola reducción final
+//! de la imagen entera, para que no aparezcan uniones de medio píxel entre bloques.
+use super::{Res, dir, err, fingerprint, models_for, root, source, valid};
 use image::{RgbImage, imageops};
 use std::{
     ffi::{CString, c_void},
@@ -172,9 +174,9 @@ impl Drop for Engine {
 }
 impl Engine {
     /// `folder` contiene ncnn.dll y `modelos\`.
-    pub(crate) fn new(folder: &Path, model: &str, cpu: bool) -> Res<Engine> {
-        let models = folder.join("modelos");
-        verified(&models, model)?;
+    /// `folder` tiene `ncnn.dll`; `models`, los `.param` y `.bin`.
+    pub(crate) fn new(folder: &Path, models: &Path, model: &str, cpu: bool) -> Res<Engine> {
+        verified(models, model)?;
         let param = models.join(format!("{model}.param"));
         let blobs = blobs(&std::fs::read_to_string(&param).map_err(err)?)?;
         let api = Api::load(folder)?;
@@ -314,7 +316,7 @@ pub(crate) fn probe(args: &[String]) -> i32 {
             return Err("Argumentos de prueba inválidos".into());
         };
         let start = std::time::Instant::now();
-        let engine = Engine::new(&root(), model, mode == "cpu")?;
+        let engine = Engine::new(&root(), &models_for(model), model, mode == "cpu")?;
         let src = RgbImage::from_pixel(48, 32, image::Rgb([120, 80, 40]));
         if engine.upscale(&src, 4, &mut |_, _| {})?.dimensions() != (192, 128) {
             return Err("Tamaño de salida inesperado".into());
@@ -325,15 +327,41 @@ pub(crate) fn probe(args: &[String]) -> i32 {
     })())
 }
 
-/// `DuoFondosTauri.exe --ai <foto en Fondos> <nombre PNG> <modelo> <cpu|auto> <factor>`.
+/// Tamaño de salida para una escala (con decimales): se redondea hacia arriba para cubrir el destino.
+pub(crate) fn scaled(w: u32, h: u32, scale: f64) -> (u32, u32) {
+    let up = |v: u32| (v as f64 * scale - 1e-6).ceil() as u32;
+    (up(w), up(h))
+}
+
+/// Aplica la IA a una escala de 1 a 4, con decimales.
+pub(crate) fn enlarge(
+    engine: &Engine,
+    src: &RgbImage,
+    scale: f64,
+    progress: &mut dyn FnMut(u32, u32),
+) -> Res<RgbImage> {
+    if !(scale > 1.0 && scale <= 4.0) {
+        return Err("Escala inválida".into());
+    }
+    let whole = scale.ceil() as u32;
+    let img = engine.upscale(src, whole, progress)?;
+    let (w, h) = scaled(src.width(), src.height(), scale);
+    Ok(if (w, h) == img.dimensions() {
+        img
+    } else {
+        imageops::resize(&img, w, h, imageops::FilterType::Lanczos3)
+    })
+}
+
+/// `Seamline.exe --ai <foto en Fondos> <nombre PNG> <modelo> <cpu|auto> <escala>`.
 /// Escribe en `Trabajo\<nombre>`; el padre lo publica en Fondos solo si termina bien.
 pub(crate) fn child(args: &[String]) -> i32 {
     exit((|| {
         let [file, name, model, mode, factor] = args else {
             return Err("Argumentos de IA inválidos".into());
         };
-        let factor: u32 = factor.parse().map_err(err)?;
-        if !(1..=4).contains(&factor) || !(mode == "cpu" || mode == "auto") {
+        let factor: f64 = factor.parse().map_err(err)?;
+        if !(factor > 1.0 && factor <= 4.0) || !(mode == "cpu" || mode == "auto") {
             return Err("Argumentos de IA inválidos".into());
         }
         if !valid(name) || !name.to_lowercase().ends_with(".png") {
@@ -341,10 +369,10 @@ pub(crate) fn child(args: &[String]) -> i32 {
         }
         let out = dir("Trabajo")?.join(name);
         let src = super::render::load(&source(file)?)?.to_rgb8();
-        let engine = Engine::new(&root(), model, mode == "cpu")?;
+        let engine = Engine::new(&root(), &models_for(model), model, mode == "cpu")?;
         let mut stdout = std::io::stdout();
         let _ = writeln!(stdout, "0");
-        let img = engine.upscale(&src, factor, &mut |i, n| {
+        let img = enlarge(&engine, &src, factor, &mut |i, n| {
             let _ = writeln!(stdout, "{}", 98 * i / n);
         })?;
         img.save_with_format(&out, image::ImageFormat::Png)
@@ -387,7 +415,8 @@ mod tests {
                 image::Rgb([40, 90, 210])
             }
         });
-        let engine = Engine::new(&folder, "upscayl-lite-4x", true).unwrap();
+        let engine =
+            Engine::new(&folder, &folder.join("modelos"), "upscayl-lite-4x", true).unwrap();
         for f in [4, 2] {
             let r = engine.upscale(&src, f, &mut |_, _| {}).unwrap();
             assert_eq!(r.dimensions(), (300 * f, 140 * f));
@@ -408,7 +437,13 @@ mod tests {
                 );
             }
         }
-        assert!(Engine::new(&folder, "inventado", true).is_err());
+        // Escala con decimales: bloques a ×2 y una reducción final al tamaño exacto, redondeado hacia arriba.
+        let r = enlarge(&engine, &src, 1.43, &mut |_, _| {}).unwrap();
+        assert_eq!(r.dimensions(), (429, 201));
+        assert_eq!(scaled(5440, 3060, 7752.0 / 5440.0).0, 7752);
+        assert!(enlarge(&engine, &src, 1.0, &mut |_, _| {}).is_err());
+        assert!(enlarge(&engine, &src, 4.5, &mut |_, _| {}).is_err());
+        assert!(Engine::new(&folder, &folder.join("modelos"), "inventado", true).is_err());
         // El gestor reconoce el modelo por contenido y lo da por verificado.
         let models = folder.join("modelos");
         assert_eq!(

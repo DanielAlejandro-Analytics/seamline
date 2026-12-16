@@ -1,0 +1,31 @@
+{
+  "mainBinaryName": "Seamline",
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/icon.ico"
+    ],
+    "publisher": "Seamline",
+    "shortDescription": "Un fondo continuo para todas tus pantallas",
+    "resources": {
+      "paquete/": ""
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": [
+          "Spanish",
+          "English",
+          "PortugueseBR"
+        ],
+        "displayLanguageSelector": false
+      }
+    }
+  }
+}

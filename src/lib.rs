@@ -1,4 +1,4 @@
-//! Motor de encuadre de Duo fondos. Coordenadas de pantalla en unidades lógicas.
+//! Motor de encuadre de Seamline. Coordenadas de pantalla en unidades lógicas.
 //! La frontera nativa está aislada en ffi.rs. Los píxeles son BGR o BGRA sin premultiplicar.
 mod ffi;
 mod filter;

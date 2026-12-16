@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Duo fondos",
+  "productName": "Seamline",
   "version": "3.0.0-alpha.3",
-  "identifier": "dev.duofondos.studio",
+  "identifier": "dev.seamline.desktop",
   "build": {
     "frontendDist": "../ui"
   },
@@ -10,7 +10,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "Duo fondos · Tauri 2 · α3",
+        "title": "Seamline",
         "width": 1440,
         "height": 870,
         "minWidth": 1040,

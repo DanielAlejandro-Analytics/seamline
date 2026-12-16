@@ -1,21 +1,21 @@
 [package]
-name="duo-tauri"
+name="seamline"
 version="3.0.0-alpha.3"
 edition="2024"
 publish=false
 
 [build-dependencies]
-tauri-build = "2"
+tauri-build = { version = "2", features = [] }
 
 [dependencies]
 sha2="0.11"
-windows={ version="0.62",features=["Win32_UI_Shell","Win32_System_Com","Win32_UI_HiDpi","Win32_Graphics_Gdi","Win32_System_LibraryLoader","Win32_System_Registry"] }
-tauri = { version = "2", features = ["custom-protocol","tray-icon"] }
+windows= { version="0.62",features= ["Win32_UI_Shell", "Win32_System_Com", "Win32_UI_HiDpi", "Win32_Graphics_Gdi", "Win32_System_LibraryLoader", "Win32_System_Registry"] }
+tauri = { version = "2", features = ["custom-protocol", "tray-icon"] }
 tauri-plugin-single-instance = "2"
-serde = { version="1",features=["derive"] }
+serde = { version="1",features= ["derive"] }
 serde_json = "1"
-duo-core = {path=".."}
-image = { version="0.25",default-features=false,features=["png","jpeg","bmp","webp"] }
+seamline-core = {path=".."}
+image = { version="0.25",default-features=false,features= ["png", "jpeg", "bmp", "webp"] }
 rfd = {version="0.15",default-features=false}
 base64="0.22"
 
