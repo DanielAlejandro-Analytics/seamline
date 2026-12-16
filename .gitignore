@@ -1,0 +1,16 @@
+/.tools/
+/target/
+/dist/
+/app/*
+!/app/*.cs
+!/app/Languages.tsv
+!/app/Studio.png
+!/app/app.manifest
+!/app/build.ps1
+!/app/tests/
+/app/tests/*
+!/app/tests/*.cs
+!/app/tests/*.ps1
+/bench/*.exe
+/bench/*.dll
+*.tmp
