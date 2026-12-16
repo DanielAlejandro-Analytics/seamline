@@ -6,7 +6,7 @@ use image::{DynamicImage, ImageDecoder, ImageReader, Limits, RgbImage, codecs::j
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
-#[derive(Clone, Serialize, Deserialize, Debug)]
+#[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
 pub struct Monitor {
     pub id: String,
     pub x: i32,

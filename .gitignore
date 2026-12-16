@@ -17,3 +17,5 @@
 /desktop/target/
 /desktop/gen/
 /tauri-dist/
+
+/native-dist/

@@ -34,21 +34,27 @@ fn time() -> u128 {
         .unwrap_or_default()
         .as_nanos()
 }
-fn child(cmd: &str) -> Command {
-    let mut c = Command::new(root().join("DuoBridge.exe"));
-    c.creation_flags(0x08000000).current_dir(root()).arg(cmd);
-    c
-}
-fn monitors() -> Res<Vec<Monitor>> {
-    let out = child("monitors").output().map_err(err)?;
-    if !out.status.success() {
-        return Err(String::from_utf8_lossy(&out.stderr).into_owned());
+mod ai;
+mod wallpaper;
+use wallpaper::monitors;
+fn fingerprint(p: &Path) -> Res<String> {
+    use sha2::{Digest, Sha256};
+    let mut hasher = Sha256::new();
+    use std::{fmt::Write, io::Read};
+    let mut f = fs::File::open(p).map_err(err)?;
+    let mut buf = [0; 32768];
+    loop {
+        let n = f.read(&mut buf).map_err(err)?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buf[..n]);
     }
-    let m: Vec<Monitor> = serde_json::from_slice(&out.stdout).map_err(err)?;
-    if m.is_empty() {
-        return Err("No hay pantallas".into());
+    let mut hex = String::with_capacity(64);
+    for byte in hasher.finalize() {
+        write!(hex, "{byte:02X}").unwrap();
     }
-    Ok(m)
+    Ok(hex)
 }
 fn valid(name: &str) -> bool {
     let p = Path::new(name);
@@ -220,38 +226,28 @@ async fn export(screens: Vec<Monitor>, job: Job) -> Res<Option<String>> {
 #[tauri::command]
 async fn apply(screens: Vec<Monitor>, job: Job) -> Res<()> {
     let actual = monitors()?;
-    if serde_json::to_value(&actual).map_err(err)? != serde_json::to_value(&screens).map_err(err)? {
+    if actual != screens {
         return Err("Cambió la disposición de las pantallas. Vuelve a abrir Duo fondos.".into());
     }
     let src = source(&job.file)?;
     let mut entries = vec![];
     let folder = dir("Aplicados")?;
-    for (i, m) in actual.iter().enumerate() {
+    for i in 0..actual.len() {
         if job.target >= 0 && i != job.target as usize {
             continue;
         }
         let img = render::frame(&src, &actual, &job, Some(i), None)?;
         let path = folder.join(format!("duo-{}-{i}.png", time()));
         png(&path, &img)?;
-        let mut entry = json!(m);
-        entry["path"] = json!(path);
-        entries.push(entry)
+        let cached = folder.join(format!("duo-{}.png", fingerprint(&path)?));
+        if cached.exists() {
+            fs::remove_file(path).map_err(err)?;
+        } else {
+            fs::rename(path, &cached).map_err(err)?;
+        }
+        entries.push((i, cached));
     }
-    let mut c = child("apply")
-        .stdin(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(err)?;
-    c.stdin
-        .take()
-        .unwrap()
-        .write_all(&serde_json::to_vec(&entries).map_err(err)?)
-        .map_err(err)?;
-    let out = c.wait_with_output().map_err(err)?;
-    if !out.status.success() {
-        return Err(String::from_utf8_lossy(&out.stderr).into_owned());
-    }
-    Ok(())
+    wallpaper::apply(&actual, &entries)
 }
 static PROGRESS: AtomicI32 = AtomicI32::new(-1);
 static CANCEL: AtomicBool = AtomicBool::new(false);
@@ -296,16 +292,14 @@ fn upscale(file: String, model: String, cpu: bool, factor: u32) -> Res<String> {
         time()
     );
     let dest = dir("Fondos")?.join(&name);
-    let temp = dir("Trabajo")?.join(format!("{}.png", time()));
+    let temp = dir("Trabajo")?.join(&name);
     let result = (|| {
-        // El asistente recibe el mismo original orientado que el visor.
-        render::load(&src)?.save(&temp).map_err(err)?;
-        if CANCEL.load(SeqCst) {
-            return Err("cancelled".into());
-        }
-        let mut c = child("enhance")
-            .arg(&temp)
-            .arg(&dest)
+        let mut c = Command::new(std::env::current_exe().map_err(err)?)
+            .creation_flags(0x08000000)
+            .current_dir(root())
+            .arg("--ai")
+            .arg(file)
+            .arg(&name)
             .arg(model)
             .arg(if cpu { "cpu" } else { "auto" })
             .arg(factor.to_string())
@@ -336,18 +330,15 @@ fn upscale(file: String, model: String, cpu: bool, factor: u32) -> Res<String> {
         let _ = reader.join();
         let last = log.join().ok().flatten();
         if CANCEL.load(SeqCst) {
-            let _ = fs::remove_file(&dest);
             return Err("cancelled".into());
         }
         if !status.success() {
             return Err(last.unwrap_or_else(|| "Error de IA".into()));
         }
+        fs::rename(&temp, &dest).map_err(err)?;
         Ok(name)
     })();
     let _ = fs::remove_file(temp);
-    if result.is_err() {
-        let _ = fs::remove_file(dest.with_extension("png.tmp"));
-    }
     result
 }
 #[tauri::command]
@@ -368,6 +359,11 @@ fn restore(app: &tauri::AppHandle) {
     }
 }
 fn main() {
+    // El proceso hijo de IA no debe pasar por la instancia única ni abrir ventana.
+    let args: Vec<String> = std::env::args().collect();
+    if args.get(1).is_some_and(|a| a == "--ai") {
+        std::process::exit(ai::child(&args[2..]));
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             restore(app);

@@ -1,6 +1,6 @@
-# Duo fondos · 3.0.0-alpha.2
+# Duo fondos · 3.0.0-alpha.3
 
-La interfaz de escritorio se ejecuta en Tauri 2 con WebView2. Abre `tauri-dist\DuoFondosTauri.exe` en Windows x64. Conserva junto a él `DuoBridge.exe` y `WebView2Loader.dll`. Se necesitan WebView2 Runtime, .NET Framework 4.8 y una carpeta con permiso de escritura.
+La interfaz de escritorio se ejecuta en Tauri 2 con WebView2 y ya no depende de .NET. Abre `native-dist\DuoFondosTauri.exe` en Windows x64 y conserva `WebView2Loader.dll` junto a él. Se necesitan WebView2 Runtime y una carpeta con permiso de escritura. La alfa 2 sigue en `tauri-dist` con su auxiliar `DuoBridge.exe`. Ambas comparten identificador de instancia única: si una está abierta, abrir la otra solo trae la primera al frente.
 
 ## Probar la interfaz
 
@@ -12,7 +12,7 @@ La interfaz de escritorio se ejecuta en Tauri 2 con WebView2. Abre `tauri-dist\D
 
 ## Desarrollo en Windows x64
 
-`ui/` contiene HTML, CSS y JavaScript local en cuatro idiomas. `desktop/` integra Tauri con `duo-core` para vista previa y exportación. `bridge/` reutiliza la integración COM y ncnn de C# sin iniciar WinForms. Por ahora se conserva ese auxiliar. Quedan pendientes la programación día/noche, inicio automático, gestión completa de modelos y comprobación física en monitores. El botón de donación espera una URL.
+`ui/` contiene HTML, CSS y JavaScript local en cuatro idiomas. `desktop/` integra Tauri con `duo-core` para vista previa y exportación. `desktop/src/wallpaper.rs` detecta monitores y aplica fondos con `IDesktopWallpaper`, verifica la disposición y restaura los fondos anteriores si falla a medias. `desktop/src/ai.rs` carga `ncnn.dll` en tiempo de ejecución, comprueba el SHA-256 de los cuatro modelos y amplía por bloques. La IA corre en el mismo ejecutable con `--ai` como proceso hijo: cancelar lo termina y un fallo del controlador no cierra la interfaz. `build-tauri.ps1` copia `ncnn.dll` y `modelos` de `tauri-dist` si existen. Quedan pendientes la programación día/noche, inicio automático, gestión completa de modelos y comprobación física en monitores. El botón de donación espera una URL.
 
 Ejecutar en PowerShell desde la raíz con Cargo y el toolchain x86_64-pc-windows-gnu, GCC UCRT64, windres y el compilador de .NET Framework. La instalación privada bajo `.tools` se detecta si existe. En otra máquina preparar las herramientas en PATH y definir RC como windres. Los archivos Cargo.lock fijan las dependencias. La primera compilación necesita acceso a las dependencias de Cargo.
 

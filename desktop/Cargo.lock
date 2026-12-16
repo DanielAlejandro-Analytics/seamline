@@ -791,7 +791,7 @@ version = "0.1.0"
 
 [[package]]
 name = "duo-tauri"
-version = "3.0.0-alpha.2"
+version = "3.0.0-alpha.3"
 dependencies = [
  "base64 0.22.1",
  "duo-core",
@@ -799,9 +799,11 @@ dependencies = [
  "rfd",
  "serde",
  "serde_json",
+ "sha2",
  "tauri",
  "tauri-build",
  "tauri-plugin-single-instance",
+ "windows",
 ]
 
 [[package]]

@@ -6,10 +6,10 @@ if(Test-Path "$PSScriptRoot\.tools\ucrt64\bin\windres.exe"){
 }
 Push-Location $PSScriptRoot
 try {
-    & .\bridge\build.ps1
     cargo build --manifest-path desktop/Cargo.toml --locked --release
     if($LASTEXITCODE){throw 'Tauri build failed'}
-    $out="$PSScriptRoot\tauri-dist"
+    $out="$PSScriptRoot\native-dist"
+    New-Item -ItemType Directory -Force $out | Out-Null
     Copy-Item desktop\target\release\duo-tauri.exe "$out\DuoFondosTauri.exe" -Force
     $loader=Get-ChildItem desktop\target\release\build\webview2-com-sys*\*\out\x64\WebView2Loader.dll |Select-Object -First 1
     if(!$loader){throw 'WebView2Loader missing'}
@@ -17,6 +17,10 @@ try {
     if(!(Test-Path "$out\Fondos")){
         New-Item -ItemType Directory "$out\Fondos" | Out-Null
         Copy-Item samples\*.jpg "$out\Fondos"
+    }
+    # Motor y modelos privados: se copian de la alfa 2 local si existen; nunca van a Git ni al paquete básico.
+    foreach($item in 'ncnn.dll','modelos'){
+        if((Test-Path "$PSScriptRoot\tauri-dist\$item") -and !(Test-Path "$out\$item")){Copy-Item -Recurse "$PSScriptRoot\tauri-dist\$item" $out}
     }
     Write-Output "OK $out\DuoFondosTauri.exe"
 } finally { Pop-Location }

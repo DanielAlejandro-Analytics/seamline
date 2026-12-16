@@ -1,0 +1,357 @@
+//! Mejora con IA (Real-ESRGAN sobre ncnn + Vulkan) en un proceso hijo `--ai`.
+//! Un fallo del controlador o una cancelación (kill) no cierran la interfaz.
+//! Misma receta que la 2.8: bloques con margen replicado, resultado ×S reducido al factor pedido.
+use super::{Res, dir, err, fingerprint, root, source, valid};
+use image::{RgbImage, imageops};
+use std::{
+    ffi::{CString, c_void},
+    io::Write,
+    path::Path,
+};
+use windows::{
+    Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW},
+    core::{HSTRING, PCSTR},
+};
+
+type P = *mut c_void;
+const PIXEL_RGB: i32 = 1;
+const PAD: u32 = 10; // margen por bloque para que no se noten las uniones (igual que Real-ESRGAN)
+
+/// Modelos verificados en la 2.7 (SHA-256 de .param y .bin).
+const CATALOG: [(&str, &str, &str); 4] = [
+    (
+        "remacri-4x",
+        "859ECBA5B3592ECF3E76C93BED65E9F627B5236DD696AAE5A84ECF8C93AB65CE",
+        "A43BE595C0D743314C30B50FE7EF188BE0C61CC55C46CE81ADB79BA4B3C3FB7A",
+    ),
+    (
+        "ultrasharp-4x",
+        "0136CA83686809A8F17F7111F11B951E8DB93610E24B7F4137C9FFE4DBC4A806",
+        "FB3E279D40D4CDDB44DB4E684D59E68D0AA39852C8CC14DC3F23CCC7E6EEE9C1",
+    ),
+    (
+        "digital-art-4x",
+        "2B8FB6E0AE4D2D85704CA08C119A2F5EA40ADD4F2ECD512EB7F4CD44B6127ED4",
+        "FE01C269CFD10CDEF8E018AB66EBE750CF79C7AF4D1F9C16C737E1295229BACC",
+    ),
+    (
+        "upscayl-lite-4x",
+        "22174924330297357434AD21ED0AF7F4B820008D2A502B492754D130D4142714",
+        "85EE266B632A765A725425BA6A5620C088C8AA2939A03063B2D83B3462724CC1",
+    ),
+];
+
+macro_rules! api {
+    ($($name:ident: fn($($a:ty),*) $(-> $r:ty)? = $sym:literal;)*) => {
+        struct Api { $($name: unsafe extern "C" fn($($a),*) $(-> $r)?,)* }
+        impl Api {
+            fn load(folder: &Path) -> Res<Api> {
+                unsafe {
+                    let lib = LoadLibraryW(&HSTRING::from(folder.join("ncnn.dll").as_os_str())).map_err(err)?;
+                    Ok(Api { $($name: std::mem::transmute::<unsafe extern "system" fn() -> isize, unsafe extern "C" fn($($a),*) $(-> $r)?>(
+                        GetProcAddress(lib, PCSTR(concat!($sym, "\0").as_ptr())).ok_or(concat!("ncnn.dll sin ", $sym))?
+                    ),)* })
+                }
+            }
+        }
+    };
+}
+api! {
+    option_create: fn() -> P = "ncnn_option_create";
+    option_destroy: fn(P) = "ncnn_option_destroy";
+    option_threads: fn(P, i32) = "ncnn_option_set_num_threads";
+    option_vulkan: fn(P, i32) = "ncnn_option_set_use_vulkan_compute";
+    net_create: fn() -> P = "ncnn_net_create";
+    net_destroy: fn(P) = "ncnn_net_destroy";
+    net_option: fn(P, P) = "ncnn_net_set_option";
+    net_device: fn(P, i32) = "ncnn_net_set_vulkan_device";
+    load_param: fn(P, *const u16) -> i32 = "ncnn_net_load_param_w";
+    load_model: fn(P, *const u16) -> i32 = "ncnn_net_load_model_w";
+    extractor_create: fn(P) -> P = "ncnn_extractor_create";
+    extractor_destroy: fn(P) = "ncnn_extractor_destroy";
+    input: fn(P, *const u8, P) -> i32 = "ncnn_extractor_input";
+    extract: fn(P, *const u8, *mut P) -> i32 = "ncnn_extractor_extract";
+    from_pixels: fn(*const u8, i32, i32, i32, i32, P) -> P = "ncnn_mat_from_pixels";
+    to_pixels: fn(P, *mut u8, i32, i32) = "ncnn_mat_to_pixels";
+    normalize: fn(P, *const f32, *const f32) = "ncnn_mat_substract_mean_normalize";
+    mat_w: fn(P) -> i32 = "ncnn_mat_get_w";
+    mat_h: fn(P) -> i32 = "ncnn_mat_get_h";
+    mat_destroy: fn(P) = "ncnn_mat_destroy";
+    // Funciones C++ sin equivalente en la interfaz C (nombres decorados de MSVC x64).
+    gpu_count: fn() -> i32 = "?get_gpu_count@ncnn@@YAHXZ";
+    gpu_default: fn() -> i32 = "?get_default_gpu_index@ncnn@@YAHXZ";
+    gpu_destroy: fn() = "?destroy_gpu_instance@ncnn@@YAXXZ";
+}
+
+/// Entrada = salida de la capa Input; salida = primera salida de la última capa.
+fn blobs(param: &str) -> Res<(CString, CString)> {
+    let lines: Vec<Vec<&str>> = param
+        .lines()
+        .map(|l| l.split_whitespace().collect::<Vec<_>>())
+        .filter(|t| !t.is_empty())
+        .collect();
+    let bad = || "Modelo .param inválido".to_string();
+    let input = lines
+        .iter()
+        .find(|t| t[0] == "Input")
+        .and_then(|t| t.get(4))
+        .ok_or_else(bad)?;
+    let last = lines.last().ok_or_else(bad)?;
+    let n: usize = last.get(2).and_then(|v| v.parse().ok()).ok_or_else(bad)?;
+    let output = last.get(4 + n).ok_or_else(bad)?;
+    Ok((
+        CString::new(*input).map_err(err)?,
+        CString::new(*output).map_err(err)?,
+    ))
+}
+
+pub(crate) fn verified(folder: &Path, model: &str) -> Res<()> {
+    let (_, param, bin) = CATALOG
+        .iter()
+        .find(|m| m.0 == model)
+        .ok_or("Modelo no verificado")?;
+    let base = folder.join(model);
+    if fingerprint(&base.with_extension("param"))? != *param
+        || fingerprint(&base.with_extension("bin"))? != *bin
+    {
+        return Err("Versión del modelo no verificada".into());
+    }
+    Ok(())
+}
+
+pub(crate) struct Engine {
+    api: Api,
+    net: P,
+    opt: P,
+    gpu: bool,
+    blobs: (CString, CString),
+}
+impl Drop for Engine {
+    fn drop(&mut self) {
+        unsafe {
+            (self.api.net_destroy)(self.net);
+            (self.api.option_destroy)(self.opt);
+            (self.api.gpu_destroy)();
+        }
+    }
+}
+impl Engine {
+    /// `folder` contiene ncnn.dll y `modelos\`.
+    pub(crate) fn new(folder: &Path, model: &str, cpu: bool) -> Res<Engine> {
+        let models = folder.join("modelos");
+        verified(&models, model)?;
+        let param = models.join(format!("{model}.param"));
+        let blobs = blobs(&std::fs::read_to_string(&param).map_err(err)?)?;
+        let api = Api::load(folder)?;
+        unsafe {
+            let gpu = !cpu && (api.gpu_count)() > 0 && (api.gpu_default)() >= 0;
+            let opt = (api.option_create)();
+            let threads = std::thread::available_parallelism().map_or(4, |n| n.get()) as i32;
+            (api.option_threads)(opt, threads);
+            (api.option_vulkan)(opt, gpu as i32);
+            let net = (api.net_create)();
+            (api.net_option)(net, opt);
+            if gpu {
+                (api.net_device)(net, (api.gpu_default)()); // ncnn elige la dedicada antes que la integrada
+            }
+            let engine = Engine {
+                api,
+                net,
+                opt,
+                gpu,
+                blobs,
+            };
+            let wide = |p: &Path| HSTRING::from(p.as_os_str());
+            if (engine.api.load_param)(net, wide(&param).as_ptr()) != 0
+                || (engine.api.load_model)(net, wide(&param.with_extension("bin")).as_ptr()) != 0
+            {
+                return Err(format!("No se pudo cargar el modelo {model}."));
+            }
+            Ok(engine)
+        }
+    }
+
+    /// Un bloque RGB por la red: 0..255 → 0..1 → modelo → ×255. Devuelve el bloque ×S.
+    fn run(&self, tile: &[u8], w: u32, h: u32) -> Res<RgbImage> {
+        let a = &self.api;
+        let (to_unit, to_255) = ([1. / 255.; 3], [255f32; 3]);
+        unsafe {
+            let m = (a.from_pixels)(
+                tile.as_ptr(),
+                PIXEL_RGB,
+                w as i32,
+                h as i32,
+                (w * 3) as i32,
+                std::ptr::null_mut(),
+            );
+            (a.normalize)(m, std::ptr::null(), to_unit.as_ptr());
+            let ex = (a.extractor_create)(self.net);
+            let mut o: P = std::ptr::null_mut();
+            let ok = (a.input)(ex, self.blobs.0.as_ptr().cast(), m) == 0
+                && (a.extract)(ex, self.blobs.1.as_ptr().cast(), &mut o) == 0
+                && !o.is_null();
+            let result = if ok {
+                (a.normalize)(o, std::ptr::null(), to_255.as_ptr());
+                let (ow, oh) = ((a.mat_w)(o), (a.mat_h)(o));
+                let s = ow / w as i32;
+                if s < 1 || ow != w as i32 * s || oh != h as i32 * s {
+                    Err(format!("Tamaño de salida inesperado: {ow}×{oh}"))
+                } else {
+                    let mut out = RgbImage::new(ow as u32, oh as u32);
+                    (a.to_pixels)(o, out.as_mut_ptr(), PIXEL_RGB, ow * 3);
+                    Ok(out)
+                }
+            } else {
+                Err("El modelo no devolvió resultado.".into())
+            };
+            if !o.is_null() {
+                (a.mat_destroy)(o);
+            }
+            (a.mat_destroy)(m);
+            (a.extractor_destroy)(ex);
+            result
+        }
+    }
+
+    /// Escala por bloques hasta `factor` (≤ escala del modelo), sin tener nunca la imagen ×S entera.
+    pub(crate) fn upscale(
+        &self,
+        src: &RgbImage,
+        factor: u32,
+        progress: &mut dyn FnMut(u32, u32),
+    ) -> Res<RgbImage> {
+        let tile = if self.gpu { 256 } else { 128 };
+        let (w0, h0) = src.dimensions();
+        let (nx, ny) = (w0.div_ceil(tile), h0.div_ceil(tile));
+        let mut dst = RgbImage::new(w0 * factor, h0 * factor);
+        let mut done = 0;
+        for ty in 0..ny {
+            for tx in 0..nx {
+                let (x0, y0) = (tx * tile, ty * tile);
+                let (w, h) = (tile.min(w0 - x0), tile.min(h0 - y0));
+                let (pw, ph) = (w + 2 * PAD, h + 2 * PAD);
+                let mut buf = Vec::with_capacity((pw * ph * 3) as usize);
+                for yy in 0..ph {
+                    let sy = (y0 + yy).saturating_sub(PAD).min(h0 - 1);
+                    for xx in 0..pw {
+                        let sx = (x0 + xx).saturating_sub(PAD).min(w0 - 1);
+                        buf.extend_from_slice(&src.get_pixel(sx, sy).0);
+                    }
+                }
+                let mut out = self.run(&buf, pw, ph)?;
+                let s = out.width() / pw;
+                if factor > s {
+                    return Err(format!("El modelo solo amplía ×{s}."));
+                }
+                if factor != s {
+                    out = imageops::resize(
+                        &out,
+                        pw * factor,
+                        ph * factor,
+                        imageops::FilterType::CatmullRom,
+                    );
+                }
+                let core =
+                    imageops::crop_imm(&out, PAD * factor, PAD * factor, w * factor, h * factor);
+                imageops::replace(&mut dst, &*core, (x0 * factor).into(), (y0 * factor).into());
+                done += 1;
+                progress(done, nx * ny);
+            }
+        }
+        Ok(dst)
+    }
+}
+
+/// `DuoFondosTauri.exe --ai <foto en Fondos> <nombre PNG> <modelo> <cpu|auto> <factor>`.
+/// Escribe en `Trabajo\<nombre>`; el padre lo publica en Fondos solo si termina bien.
+pub(crate) fn child(args: &[String]) -> i32 {
+    let result = (|| -> Res<()> {
+        let [file, name, model, mode, factor] = args else {
+            return Err("Argumentos de IA inválidos".into());
+        };
+        let factor: u32 = factor.parse().map_err(err)?;
+        if !(1..=4).contains(&factor) || !(mode == "cpu" || mode == "auto") {
+            return Err("Argumentos de IA inválidos".into());
+        }
+        if !valid(name) || !name.to_lowercase().ends_with(".png") {
+            return Err("Nombre de salida inválido".into());
+        }
+        let out = dir("Trabajo")?.join(name);
+        let src = super::render::load(&source(file)?)?.to_rgb8();
+        let engine = Engine::new(&root(), model, mode == "cpu")?;
+        let mut stdout = std::io::stdout();
+        let _ = writeln!(stdout, "0");
+        let img = engine.upscale(&src, factor, &mut |i, n| {
+            let _ = writeln!(stdout, "{}", 98 * i / n);
+        })?;
+        img.save_with_format(&out, image::ImageFormat::Png)
+            .map_err(err)?;
+        let _ = writeln!(std::io::stdout(), "100");
+        Ok(())
+    })();
+    match result {
+        Ok(()) => 0,
+        Err(e) => {
+            eprintln!("{e}");
+            1
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn param_blobs() {
+        let p = "7767517\n3 3\nInput data 0 1 data\nConvolution c 1 1 data x 0=3\nPixelShuffle out 1 1 x output 0=4\n";
+        let (i, o) = blobs(p).unwrap();
+        assert_eq!(
+            (i.to_str().unwrap(), o.to_str().unwrap()),
+            ("data", "output")
+        );
+        assert!(blobs("Input").is_err());
+    }
+
+    /// Como la autoprueba de la 2.8: rojo y azul conservan su color y no aparecen uniones.
+    /// Solo corre si la copia local `tauri-dist` tiene el motor y el modelo ligero.
+    #[test]
+    fn engine_tiles() {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../tauri-dist");
+        if !folder.join("ncnn.dll").is_file()
+            || !folder.join("modelos/upscayl-lite-4x.bin").is_file()
+        {
+            eprintln!("sin motor local: se omite");
+            return;
+        }
+        let src = RgbImage::from_fn(300, 140, |x, _| {
+            if x < 150 {
+                image::Rgb([200, 60, 40])
+            } else {
+                image::Rgb([40, 90, 210])
+            }
+        });
+        let engine = Engine::new(&folder, "upscayl-lite-4x", true).unwrap();
+        for f in [4, 2] {
+            let r = engine.upscale(&src, f, &mut |_, _| {}).unwrap();
+            assert_eq!(r.dimensions(), (300 * f, 140 * f));
+            let close = |p: &image::Rgb<u8>, c: [i32; 3]| {
+                p.0.iter().zip(c).all(|(a, b)| (*a as i32 - b).abs() < 40)
+            };
+            // Los bloques de CPU miden 128 px: x=128 y y=128 están justo en uniones.
+            for (x, y) in [(60, 70), (128, 128), (128, 20)] {
+                assert!(
+                    close(r.get_pixel(x * f, y * f), [200, 60, 40]),
+                    "rojo en {x},{y} ×{f}"
+                );
+            }
+            for (x, y) in [(220, 70), (256, 128)] {
+                assert!(
+                    close(r.get_pixel(x * f, y * f), [40, 90, 210]),
+                    "azul en {x},{y} ×{f}"
+                );
+            }
+        }
+        assert!(Engine::new(&folder, "inventado", true).is_err());
+    }
+}
