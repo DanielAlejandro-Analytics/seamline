@@ -34,6 +34,7 @@ function endTour(){
  document.removeEventListener('keydown',tourKeys,true);removeEventListener('resize',tourPlace);
  // Se guarda al momento, sin la espera de save(): cerrar justo después no debe volver a mostrarlo.
  state.tour=true;clearTimeout(saveTimer);invoke('save_settings',{text:JSON.stringify(state)}).catch(error);
+ if(updatePending)setTimeout(checkUpdate,600);
 }
 function tourKeys(e){
  if(!tourBox)return;

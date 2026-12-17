@@ -63,7 +63,7 @@ const themes={
  coffee:['#f1e4d3','#734530','#93502e','#fff','#35241c']
 };
 let state,screens,files,models,storage,installLang,selected=0,editing=false,filter='all',busy=false;
-let toastTimer,saveTimer,revision=0,painting=false,timer,queued=false,config={};
+let updatePending=false,updateChecking=false,toastTimer,saveTimer,revision=0,painting=false,timer,queued=false,config={};
 let undo=[],redo=[];
 const metadata=new Map(), thumbs=new Map();
 const t=k=>translations[state?.lang||'es'][k]||k;
@@ -339,9 +339,15 @@ function showGallery(){
 }
 // Al abrir y una vez al día, salvo que se apague en Configuración. Sin red o sin versión nueva, calla.
 async function checkUpdate(manual){
- if(!manual&&(state.updates===false||$('modal').open||tourBox||!state.tour))return; // nunca encima del tutorial
- let u;try{u=await invoke('check_update')}catch(e){if(manual)error(e);return}
+ if(!manual){
+  if(state.updates===false||updateChecking)return; // una consulta a la vez: si no, la segunda vería el aviso de la primera y lo repetiría
+  // Nunca encima de una ventana ni del tutorial: queda pendiente y se reintenta al cerrarlos.
+  if($('modal').open||tourBox||!state.tour){updatePending=true;return}
+ }
+ updatePending=false;updateChecking=true;
+ let u;try{u=await invoke('check_update')}catch(e){if(manual)error(e);return}finally{updateChecking=false}
  if(!u){if(manual)message(t('upToDate'));return}
+ if(!manual&&($('modal').open||tourBox)){updatePending=true;return} // se abrió algo mientras se consultaba GitHub
  const go=u.portable
   ?button(t('download'),()=>invoke('open_link',{url:'https://github.com/DanielAlejandro-Analytics/seamline/releases/latest'}).then(()=>$('modal').close()).catch(error),'accent')
   :button(t('updateNow'),()=>{go.disabled=true;go.textContent=t('updating');invoke('install_update').catch(e=>{go.disabled=false;go.textContent=t('updateNow');error(e)})},'accent');
@@ -590,7 +596,7 @@ async function init(){
  let downOutside=false;
  $('modal').addEventListener('pointerdown',e=>downOutside=outside(e));
  $('modal').addEventListener('click',e=>{if(downOutside&&outside(e)&&$('modal').classList.contains('calibration')&&!busy)$('modal').close()});
- $('modal').onclose=()=>{liveIndex=null;$('test').hidden=true;if(testing){testing=false;$('test').classList.remove('active');restorePhotos().catch(error)}$('modal').classList.remove('calibration');controls();status()};
+ $('modal').onclose=()=>{liveIndex=null;$('test').hidden=true;if(testing){testing=false;$('test').classList.remove('active');restorePhotos().catch(error)}$('modal').classList.remove('calibration');controls();status();if(updatePending)setTimeout(checkUpdate,600)};
  for(const [k,n] of [['back',-1],['next',1]])$(k).onclick=()=>$('strip').scrollBy({left:n*360,behavior:'smooth'});
  $('strip').onwheel=e=>{e.preventDefault();$('strip').scrollLeft+=e.deltaY+e.deltaX};
  document.addEventListener('pointerdown',e=>{if(!$('popup').contains(e.target))$('popup').hidden=true});
