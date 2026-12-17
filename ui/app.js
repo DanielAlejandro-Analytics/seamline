@@ -126,6 +126,8 @@ async function paint(){
    for(let i=0;i<screens.length;i++){
      const box=$('monitor'+i),im=box.querySelector('img');
      const j=job(state.span?-1:i);
+     // Sin imagen no hay nada que arrastrar: ni mano ni pista de arrastre.
+     box.classList.toggle('empty',!j.file);box.title=j.file?t('detail'):'';
      if(!j.file){im.hidden=true;continue}
      const src=await invoke('paint',{screens,job:j,index:i,width:Math.min(1700,Math.max(220,Math.round(box.clientWidth*devicePixelRatio*1.35)))});
      if(rev!==revision)break;
