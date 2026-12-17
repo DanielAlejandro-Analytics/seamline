@@ -78,7 +78,7 @@ Ryzen 7 7800X3D. Degradado BGR24 de 7680 × 4320 ya en memoria, salidas 2560 × 
 
 El control directo sirve únicamente para este caso de Rellenar. El cambio combina algoritmo, interpolador y paralelismo. No se midió apertura de archivos, compresión, tiempo de IA o aplicación en Windows. Los filtros de GDI+ y Rust producen diferencias de píxel. Falta evaluación con fotografías, patrones finos, sesiones largas y otros equipos. No se aplicaron fondos físicos durante la prueba.
 
-Estado de la alfa local y básica por idioma (es, en, pt, hi) respectivamente, 175 y 142 comprobaciones satisfactorias. Ocho pruebas de Rust aprobadas. Las licencias de los modelos y del motor están revisadas (`LICENCIAS-TERCEROS.txt`); falta elegir la licencia del propio proyecto.
+Estado de la alfa local y básica por idioma (es, en, pt, hi) respectivamente, 175 y 142 comprobaciones satisfactorias. Ocho pruebas de Rust aprobadas. Las licencias de los modelos y del motor están revisadas (`LICENCIAS-TERCEROS.txt`). Seamline se distribuye bajo la [GPL-3.0](LICENSE).
 
 
 ## Descargas
