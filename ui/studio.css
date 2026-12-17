@@ -1,5 +1,5 @@
 *{box-sizing:border-box} :root{color-scheme:dark;--bg:#201913;--a:#ff7215;--b:#ffb222;--ink:#271302;--txt:#fff3df;--muted:color-mix(in srgb,var(--txt) 71%,var(--bg));--line:color-mix(in srgb,var(--txt) 17%,transparent);--pane:color-mix(in srgb,var(--bg) 92%,transparent);--surface:color-mix(in srgb,var(--txt) 7%,transparent);--active:color-mix(in srgb,var(--a) 16%,transparent);--glow:color-mix(in srgb,var(--a) 26%,transparent);--side:clamp(255px,20vw,318px);--pad:clamp(14px,1.6vw,30px);--bar:clamp(65px,8.6vh,86px);--lib:clamp(135px,18vh,210px)}
-body{margin:0;background:var(--bg);font:14px 'Segoe UI Variable','Segoe UI','Nirmala UI',sans-serif;color:var(--txt);overflow:hidden;user-select:none}
+body{margin:0;background:var(--bg);font:14px 'Segoe UI Variable','Segoe UI','Nirmala UI','Microsoft YaHei UI',sans-serif;color:var(--txt);overflow:hidden;user-select:none}
 button,input,select{font:inherit;color:inherit;accent-color:var(--a)}button,select,input[type=text],input[type=number],input[type=time]{display:inline-flex;gap:8px;justify-content:center;align-items:center;border-radius:9px;background:var(--surface);border:1px solid var(--line);height:39px;padding:0 14px;transition:background .16s,border-color .16s,box-shadow .16s;white-space:nowrap}
 button,select,input[type=range]{cursor:pointer}option{color:var(--txt);background:var(--bg)}select{padding-right:5px}button:hover:enabled,select:hover{background-color:var(--active);border-color:var(--a)}button:active:enabled{transform:translateY(1px)}button:disabled,select:disabled{opacity:.48;cursor:default}button.accent,.on.active{background:linear-gradient(108deg,var(--a),var(--b));border:1px solid #ffffff38;color:var(--ink);box-shadow:0 3px 17px var(--glow),inset 0 1px 0 #ffffff42;font-weight:650}
 button.accent:hover:enabled{filter:brightness(1.1);box-shadow:0 3px 26px var(--glow)}
@@ -46,8 +46,11 @@ progress{width:100%;height:13px;appearance:none}progress::-webkit-progress-bar{b
 @media(max-width:1210px){.donate{display:none}#library>.line{gap:5px}#filters{margin:0;gap:0}#filters button{padding:0 7px}header{gap:7px}header button{padding:0 10px}.brand b{font-size:17px}.brand small{font-size:12px}strong{font-size:13px}#library{padding-inline:10px}}
 @media(max-height:730px){#controls{gap:7px}.hint{display:none}#status{margin-top:5px}#library{bottom:7px}#monitors{bottom:30%}}
 
-dialog.calibration{margin:auto auto auto var(--pad);width:var(--side);padding:16px}
+/* Calibrar es un modo: el panel brilla y las pantallas se ven tal cual (sin velo), porque se ajustan mirándolas. */
+dialog.calibration{margin:auto auto auto var(--pad);width:var(--side);padding:16px;border-color:var(--a);box-shadow:0 0 0 1px var(--a),0 0 34px var(--glow);animation:calGlow 1.6s ease-out 2}
 dialog.calibration::backdrop{background:transparent;backdrop-filter:none}
+@keyframes calGlow{50%{box-shadow:0 0 0 2px var(--b),0 0 56px var(--a)}}
+@media(prefers-reduced-motion:reduce){dialog.calibration{animation:none}}
 dialog.calibration h2{font-size:16px}
 body:has(.calibration[open]) aside{visibility:hidden}
 .warning{color:#ff8255!important}

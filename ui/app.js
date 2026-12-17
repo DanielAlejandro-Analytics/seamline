@@ -46,6 +46,7 @@ function modelPop(){
  const r=$('modelInfo').getBoundingClientRect(),w=Math.min(340,innerWidth-24);
  pop.style.top=r.bottom+8+'px';pop.style.left=Math.max(12,Math.min(r.right-w,innerWidth-w-12))+'px';
 }
+const languageNames=[['es','Español'],['en','English'],['pt','Português (Brasil)'],['de','Deutsch'],['ru','Русский'],['zh','简体中文'],['hi','हिन्दी']];
 function select(options,value,onchange){
  const s=el('select');for(const [id,label] of options)s.add(new Option(label,id));
  s.value=value;s.onchange=()=>onchange(s.value);return s;
@@ -61,7 +62,7 @@ const themes={
  rose:['#fcecf1','#bd2659','#d23667','#fff','#371526'],
  coffee:['#f1e4d3','#734530','#93502e','#fff','#35241c']
 };
-let state,screens,files,models,storage,selected=0,editing=false,filter='all',busy=false;
+let state,screens,files,models,storage,installLang,selected=0,editing=false,filter='all',busy=false;
 let toastTimer,saveTimer,revision=0,painting=false,timer,queued=false,config={};
 let undo=[],redo=[];
 const metadata=new Map(), thumbs=new Map();
@@ -350,7 +351,7 @@ function settings(){
   const btn=button(t(k),()=>{state.theme=k;save();theme();settings()},k===state.theme?'current':'');
   btn.style.setProperty('--sw',a);btn.style.background='linear-gradient(130deg,'+bg+' 55%,'+b+'75)';btn.style.color=txt;tile.append(btn);
  }
- const languages=select([['es','Español'],['en','English'],['pt','Português (Brasil)'],['hi','हिन्दी']],state.lang,v=>{state.lang=v;language();settings()});
+ const languages=select(languageNames,state.lang,v=>{state.lang=v;language();settings()});
  const mode=select([['auto',t('auto')],['cpu',t('cpu')]],state.cpu?'cpu':'auto',v=>{state.cpu=v==='cpu';save()});
  const boot=el('input');boot.type='checkbox';boot.disabled=true;
  invoke('autostart',{on:null}).then(v=>{boot.checked=v;boot.disabled=false}).catch(error);
@@ -562,6 +563,7 @@ async function init(){
  for(const line of initial){
   const [k,v]=line.split('=');
   if(k==='separacion')state.gap=+v;
+  if(k==='idioma'&&translations[v])state.lang=installLang=v; // elegido en el instalador
   if(k==='y'||k==='color'){
    const [id,...nums]=v.split('|');const c=config[id]??={};
    if(k==='y')c.offset=+nums[0];else [c.b,c.s,c.t,c.m]=nums.map(Number);
@@ -580,6 +582,12 @@ async function init(){
  $('calibrate').onclick=()=>calibrate();$('test').onclick=toggleTest;$('apply').onclick=()=>output('apply');$('save').onclick=()=>output('export');$('enhance').onclick=enhance;
  $('close').onclick=()=>$('modal').close();
  $('modal').oncancel=e=>{if(busy)e.preventDefault()};
+ // En calibración, un clic fuera del panel (también en «Calibrar pantallas» otra vez) sale del modo; los cambios ya están guardados.
+ // Debe empezar y terminar fuera: soltar fuera un deslizador arrastrado no cuenta.
+ const outside=e=>{const r=$('modal').getBoundingClientRect();return e.target===$('modal')&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)};
+ let downOutside=false;
+ $('modal').addEventListener('pointerdown',e=>downOutside=outside(e));
+ $('modal').addEventListener('click',e=>{if(downOutside&&outside(e)&&$('modal').classList.contains('calibration')&&!busy)$('modal').close()});
  $('modal').onclose=()=>{liveIndex=null;$('test').hidden=true;if(testing){testing=false;$('test').classList.remove('active');restorePhotos().catch(error)}$('modal').classList.remove('calibration');controls();status()};
  for(const [k,n] of [['back',-1],['next',1]])$(k).onclick=()=>$('strip').scrollBy({left:n*360,behavior:'smooth'});
  $('strip').onwheel=e=>{e.preventDefault();$('strip').scrollLeft+=e.deltaY+e.deltaX};

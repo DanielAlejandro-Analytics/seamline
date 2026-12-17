@@ -101,7 +101,13 @@ function edge(b,p,out){
 // Primera vez: espera a que la ventana se vea (con --bandeja nace oculta).
 function maybeTour(){
  if(state.tour)return;
- const go=()=>setTimeout(()=>{if(!state.tour&&!$('modal').open)startTour()},700);
+ const go=()=>setTimeout(()=>{if(!state.tour&&!$('modal').open)installLang?startTour():chooseLanguage()},700);
  if(document.visibilityState==='visible')go();
  else document.addEventListener('visibilitychange',function v(){if(document.visibilityState==='visible'){document.removeEventListener('visibilitychange',v);go()}});
+}
+// Primera vez, antes del tutorial: elegir idioma (salvo que ya se eligió en el instalador). Cerrar sin elegir deja el actual y sigue igual.
+function chooseLanguage(){
+ const sys=navigator.language.slice(0,2);
+ dialog('Idioma · Language · 语言',...languageNames.map(([id,name])=>button(name,()=>{state.lang=id;language();$('modal').close()},id===sys?'accent':'quiet')));
+ $('modal').addEventListener('close',startTour,{once:true});
 }

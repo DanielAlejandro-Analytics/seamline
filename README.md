@@ -65,7 +65,7 @@ Seamline places the picture in **real-world space** instead. Tell it how your sc
 - **Library and rotation.** Favorites, rotation by interval or by day and night, start with Windows in the tray.
 - **Save as PNG.** Export the exact result without touching your desktop.
 - **12 wallpapers included**, made to show off a continuous seam.
-- **Four languages:** English, Español, Português and हिन्दी.
+- **Seven languages:** English, Español, Português, Deutsch, Русский, 简体中文 and हिन्दी, chosen in the installer (or on first launch of the portable build).
 
 <table>
   <tr>

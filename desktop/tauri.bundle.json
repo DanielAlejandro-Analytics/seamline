@@ -23,9 +23,17 @@
         "languages": [
           "Spanish",
           "English",
-          "PortugueseBR"
+          "PortugueseBR",
+          "German",
+          "Russian",
+          "SimpChinese",
+          "Hindi"
         ],
-        "displayLanguageSelector": false
+        "displayLanguageSelector": true,
+        "customLanguageFiles": {
+          "Hindi": "nsis/Hindi.nsh"
+        },
+        "installerHooks": "nsis/hooks.nsh"
       }
     }
   }
