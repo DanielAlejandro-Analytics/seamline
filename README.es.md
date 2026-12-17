@@ -87,8 +87,8 @@ Versión 3.0.0-alpha.5, para Windows 10 y 11 de 64 bits. Están todas en [Versio
 
 | Paquete | Para qué | Tamaño |
 |---|---|---|
-| [Instalador · Seamline-3.0.0-alpha.5-Setup.exe](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.5/Seamline-3.0.0-alpha.5-Setup.exe) | Se instala para tu usuario, sin permisos de administrador. Crea un acceso en el menú Inicio y guarda la biblioteca en `Imágenes\Seamline`. | 103 MB |
-| [Portable · Seamline-3.0.0-alpha.5-portable.zip](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.5/Seamline-3.0.0-alpha.5-portable.zip) | Se descomprime y se usa. Las fotos, los ajustes y los modelos se quedan en su carpeta. | 109 MB |
+| [Instalador · Seamline-3.0.0-alpha.5-Setup.exe](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.5/Seamline-3.0.0-alpha.5-Setup.exe) | Se instala para tu usuario, sin permisos de administrador. Crea un acceso en el menú Inicio y guarda la biblioteca en `Imágenes\Seamline`. | 104 MB |
+| [Portable · Seamline-3.0.0-alpha.5-portable.zip](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.5/Seamline-3.0.0-alpha.5-portable.zip) | Se descomprime y se usa. Las fotos, los ajustes y los modelos se quedan en su carpeta. | 111 MB |
 
 Los dos traen el motor de IA, 4 modelos y el tutorial de la primera vez. Para comprobar que el archivo bajó entero, compáralo con [SHA256SUMS.txt](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.5/SHA256SUMS.txt) usando `Get-FileHash <archivo>`.
 

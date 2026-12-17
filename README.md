@@ -88,8 +88,8 @@ Version **3.0.0-alpha.5** for Windows 10 and 11 (64-bit). This is an early previ
 
 | Package | Best for | Size |
 |---|---|---|
-| [**Installer** · Seamline-3.0.0-alpha.5-Setup.exe](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.5/Seamline-3.0.0-alpha.5-Setup.exe) | Installs for your user, no admin rights. Adds a Start menu entry and keeps your library in `Pictures\Seamline`. | 103 MB |
-| [**Portable** · Seamline-3.0.0-alpha.5-portable.zip](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.5/Seamline-3.0.0-alpha.5-portable.zip) | Unzip and run. Pictures, settings and models stay in its folder. | 109 MB |
+| [**Installer** · Seamline-3.0.0-alpha.5-Setup.exe](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.5/Seamline-3.0.0-alpha.5-Setup.exe) | Installs for your user, no admin rights. Adds a Start menu entry and keeps your library in `Pictures\Seamline`. | 104 MB |
+| [**Portable** · Seamline-3.0.0-alpha.5-portable.zip](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.5/Seamline-3.0.0-alpha.5-portable.zip) | Unzip and run. Pictures, settings and models stay in its folder. | 111 MB |
 
 Both include the AI engine and the first-run tour. To check a download, compare it with [SHA256SUMS.txt](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.5/SHA256SUMS.txt) using `Get-FileHash <file>`.
 
