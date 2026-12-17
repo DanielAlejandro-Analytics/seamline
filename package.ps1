@@ -1,5 +1,7 @@
 ﻿# Genera en paquetes\ la versión portable (.zip) y el instalador (Setup.exe).
-# -SinModelos deja fuera los modelos de IA (para publicar, hasta revisar sus licencias).
+# -SinModelos deja fuera los modelos de IA.
+# Solo van modelos con licencia que permite redistribuir con donaciones (ver LICENCIAS-TERCEROS.txt);
+# Remacri y UltraSharp (CC BY-NC-SA) ya no están en el catálogo; si siguen en tauri-dist, no se copian.
 param([switch]$SinModelos)
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot\env.ps1"
@@ -7,12 +9,16 @@ $env:PATH="$PSScriptRoot\.tools\ucrt64\bin;$env:PATH";$env:RC='windres'
 Push-Location $PSScriptRoot
 try {
     $version=(Get-Content desktop\tauri.conf.json -Raw|ConvertFrom-Json).version
-    # Lo que acompaña al .exe en los dos paquetes: motor de IA, cargador de WebView2 y modelos.
+    # Lo que acompaña al .exe en los dos paquetes: motor de IA, cargador de WebView2, licencias y modelos.
     $extra='desktop\paquete'
     if(Test-Path $extra){Remove-Item $extra -Recurse -Force}
     New-Item -ItemType Directory "$extra\modelos" -Force|Out-Null
-    Copy-Item tauri-dist\ncnn.dll $extra
-    if(!$SinModelos){Copy-Item tauri-dist\modelos\*.param,tauri-dist\modelos\*.bin "$extra\modelos"}
+    Copy-Item tauri-dist\ncnn.dll,LICENCIAS-TERCEROS.txt $extra
+    # Fondos incluidos: la app los copia a la biblioteca la primera vez que la crea.
+    Copy-Item samples $extra\Ejemplos -Recurse
+    if(!$SinModelos){
+        foreach($m in 'nomos8ksc-4x','realesrgan-4x','digital-art-4x','upscayl-lite-4x'){Copy-Item "tauri-dist\modelos\$m.param","tauri-dist\modelos\$m.bin" "$extra\modelos"}
+    }
 
     # El instalador compila el .exe en release; el WebView2Loader sale de esa compilación.
     cargo build --manifest-path desktop/Cargo.toml --locked --release
@@ -31,10 +37,9 @@ try {
 
     # Portable: misma compilación, con portable.txt y las fotos de ejemplo.
     $tmp="$out\portable-tmp";if(Test-Path $tmp){Remove-Item $tmp -Recurse -Force}
-    New-Item -ItemType Directory "$tmp\Seamline\Fondos" -Force|Out-Null
+    New-Item -ItemType Directory "$tmp\Seamline" -Force|Out-Null
     Copy-Item desktop\target\release\Seamline.exe "$tmp\Seamline\Seamline.exe"
     Copy-Item "$extra\*" "$tmp\Seamline" -Recurse
-    Copy-Item samples\*.jpg "$tmp\Seamline\Fondos"
     Copy-Item native-dist\portable.txt "$tmp\Seamline" -ErrorAction SilentlyContinue
     if(!(Test-Path "$tmp\Seamline\portable.txt")){Set-Content "$tmp\Seamline\portable.txt" 'Seamline portable: los datos se guardan en esta carpeta.' -Encoding utf8}
     $zip="$out\Seamline-$version$tag-portable.zip";if(Test-Path $zip){Remove-Item $zip}

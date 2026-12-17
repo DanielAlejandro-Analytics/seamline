@@ -48,13 +48,36 @@ fn data() -> PathBuf {
 fn library() -> PathBuf {
     static LIB: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
     LIB.get_or_init(|| {
-        if portable() || cfg!(test) {
-            return root().join("Fondos");
+        let lib = if portable() || cfg!(test) {
+            root().join("Fondos")
+        } else {
+            pictures().unwrap_or_else(data).join("Seamline")
+        };
+        // Primera vez: la biblioteca nace con los fondos incluidos. Si el usuario los borra, no vuelven.
+        if !lib.exists() && fs::create_dir_all(&lib).is_ok() {
+            for e in fs::read_dir(root().join("Ejemplos")).into_iter().flatten().flatten() {
+                let _ = fs::copy(e.path(), lib.join(e.file_name()));
+            }
         }
-        pictures().unwrap_or_else(data).join("Seamline")
+        lib
     })
     .clone()
 }
+/// Orden de los fondos incluidos en la biblioteca; los demás van después.
+const SAMPLES: [&str; 12] = [
+    "Ocaso.jpg",
+    "Boreal.jpg",
+    "Bruma.jpg",
+    "Puente.jpg",
+    "Fiordo.jpg",
+    "Aurora.jpg",
+    "Hilo.jpg",
+    "Bosque.jpg",
+    "Dunas.jpg",
+    "Lago.jpg",
+    "Horizonte.jpg",
+    "Eclipse.jpg",
+];
 fn pictures() -> Option<PathBuf> {
     use windows::Win32::UI::Shell::{FOLDERID_Pictures, KF_FLAG_DEFAULT, SHGetKnownFolderPath};
     unsafe {
@@ -155,9 +178,10 @@ fn source(name: &str) -> Res<PathBuf> {
     }
     Ok(p)
 }
+/// El primero disponible es el predeterminado.
 const MODELS: [&str; 4] = [
-    "ultrasharp-4x",
-    "remacri-4x",
+    "nomos8ksc-4x",
+    "realesrgan-4x",
     "digital-art-4x",
     "upscayl-lite-4x",
 ];
@@ -170,12 +194,7 @@ fn studio() -> Res<Value> {
         .filter_map(|e| e.file_name().into_string().ok())
         .filter(|v| valid(v))
         .collect();
-    list.sort_by_key(|x| match x.as_str() {
-        "Ocaso.jpg" => 0,
-        "Boreal.jpg" => 1,
-        "Bruma.jpg" => 2,
-        _ => 3,
-    });
+    list.sort_by_key(|x| SAMPLES.iter().position(|s| s == x).unwrap_or(SAMPLES.len()));
     let models: Vec<_> = MODELS
         .into_iter()
         .filter(|m| {
@@ -617,6 +636,32 @@ async fn model_test(model: String, cpu: bool) -> Res<String> {
     .await
     .map_err(err)?
 }
+/// Sitios a los que la interfaz puede mandar al navegador: solo los de apoyo al proyecto.
+const LINKS: [&str; 4] = [
+    "https://ko-fi.com/",
+    "https://github.com/sponsors/",
+    "https://www.paypal.com/",
+    "https://paypal.me/",
+];
+fn allowed(url: &str) -> bool {
+    url.len() < 300
+        && LINKS.iter().any(|p| url.starts_with(p))
+        && url
+            .chars()
+            .all(|c| c.is_ascii_graphic() && !"\"'<>^`{|}".contains(c))
+}
+#[tauri::command]
+fn open_link(url: String) -> Res<()> {
+    if !allowed(&url) {
+        return Err("Enlace no permitido".into());
+    }
+    // explorer abre la URL en el navegador predeterminado, sin pasar por una consola.
+    Command::new("explorer")
+        .arg(&url)
+        .spawn()
+        .map(drop)
+        .map_err(err)
+}
 #[tauri::command]
 fn minimize(window: tauri::WebviewWindow) -> Res<()> {
     window.hide().map_err(err)
@@ -670,6 +715,7 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            open_link,
             studio,
             pick,
             archive,
@@ -692,4 +738,17 @@ fn main() {
         ])
         .run(tauri::generate_context!())
         .expect("Seamline");
+}
+#[cfg(test)]
+mod tests {
+    use super::allowed;
+    #[test]
+    fn links_are_limited() {
+        assert!(allowed("https://ko-fi.com/seamline"));
+        assert!(allowed("https://github.com/sponsors/alguien"));
+        assert!(!allowed("https://ko-fi.com.malo.com/x"));
+        assert!(!allowed("http://ko-fi.com/seamline"));
+        assert!(!allowed("https://ko-fi.com/a\" & calc"));
+        assert!(!allowed("file:///C:/Windows/System32/calc.exe"));
+    }
 }

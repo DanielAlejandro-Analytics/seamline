@@ -19,17 +19,19 @@ type P = *mut c_void;
 const PIXEL_RGB: i32 = 1;
 const PAD: u32 = 10; // margen por bloque para que no se noten las uniones (igual que Real-ESRGAN)
 
-/// Modelos verificados en la 2.7 (SHA-256 de .param y .bin).
+/// Modelos verificados (SHA-256 de .param y .bin), todos con licencia que permite redistribuir (BSD-3 y CC BY 4.0).
+/// Remacri y UltraSharp (CC BY-NC-SA 4.0) se quitaron: no son compatibles con pedir donaciones.
+/// nomos8ksc y realesrgan comparten .param (misma red RRDB): se distinguen por el .bin.
 const CATALOG: [(&str, &str, &str); 4] = [
     (
-        "remacri-4x",
-        "859ECBA5B3592ECF3E76C93BED65E9F627B5236DD696AAE5A84ECF8C93AB65CE",
-        "A43BE595C0D743314C30B50FE7EF188BE0C61CC55C46CE81ADB79BA4B3C3FB7A",
+        "nomos8ksc-4x",
+        "35330ECECCEA33B6C397A72548E788D5D53BECEE4734C50B7FADA36E89F10A86",
+        "DA16E3880D87B177B7C6B659BBD880F8A101B868EB9EBC08D69EAA6D3EDC4517",
     ),
     (
-        "ultrasharp-4x",
-        "0136CA83686809A8F17F7111F11B951E8DB93610E24B7F4137C9FFE4DBC4A806",
-        "FB3E279D40D4CDDB44DB4E684D59E68D0AA39852C8CC14DC3F23CCC7E6EEE9C1",
+        "realesrgan-4x",
+        "35330ECECCEA33B6C397A72548E788D5D53BECEE4734C50B7FADA36E89F10A86",
+        "713EE713B0353AFAA27976F0563A64A5043BD70B9BD8936C2E26E25EBCDBCDDF",
     ),
     (
         "digital-art-4x",
@@ -397,6 +399,16 @@ mod tests {
         assert!(blobs("Input").is_err());
     }
 
+    /// Cada pareja del catálogo es única aunque dos modelos compartan el .param.
+    #[test]
+    fn catalog_unique() {
+        for (i, a) in CATALOG.iter().enumerate() {
+            for b in &CATALOG[i + 1..] {
+                assert!(a.0 != b.0 && (a.1, a.2) != (b.1, b.2) && a.2 != b.2);
+            }
+        }
+    }
+
     /// Como la autoprueba de la 2.8: rojo y azul conservan su color y no aparecen uniones.
     /// Solo corre si la copia local `tauri-dist` tiene el motor y el modelo ligero.
     #[test]
@@ -456,5 +468,11 @@ mod tests {
                 .any(|m| m.0 == "upscayl-lite-4x" && m.1 == "ok")
         );
         assert!(identify(&folder.join("ncnn.dll")).is_err());
+        // Mismo .param, distinto .bin: se reconoce cada uno por su pareja.
+        for m in ["nomos8ksc-4x", "realesrgan-4x"] {
+            if models.join(format!("{m}.bin")).is_file() {
+                assert_eq!(identify(&models.join(format!("{m}.param"))).unwrap(), m);
+            }
+        }
     }
 }

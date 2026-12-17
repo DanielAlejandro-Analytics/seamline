@@ -1,8 +1,8 @@
 //! El estudio, la exportación y la aplicación comparten la misma geometría.
 //! Los ajustes de color físicos solo se usan al pedir una pantalla concreta.
 use base64::{Engine, engine::general_purpose::STANDARD};
-use seamline_core::{Frame, View};
 use image::{DynamicImage, ImageDecoder, ImageReader, Limits, RgbImage, codecs::jpeg::JpegEncoder};
+use seamline_core::{Frame, View};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 

@@ -14,7 +14,8 @@ const svgPaths={
  palette:'M21 11c0 6-8 0-8 7 0 6-11 2-11-6a9.5 9.5 0 0 1 19-1ZM7 12h.5M10 7h.5M15 7h.5',
  info:'M12 10v7M12 6v.5M2 12a10 10 0 1020 0 10 10 0 10-20 0',
  archive:'M3 4h18v4H3ZM5 8v12h14V8M10 12h4',
- trash:'M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7M14 10v7'
+ trash:'M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7M14 10v7',
+ cup:'M4 9h13v4a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6ZM17 10.5h1.5a2.5 2.5 0 0 1 0 5H16.5M8.5 2.5v3.5M12.5 2.5v3.5'
 };
 function icon(name){
  const s=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -30,6 +31,21 @@ function button(text,action,cls='',symbol=''){
  const b=el('button',cls,text);if(symbol)b.prepend(icon(symbol));b.onclick=action;return b;
 }
 function mini(key,fn,symbol=key){const b=button('',fn,'mini',symbol);b.title=t(key);b.setAttribute('aria-label',b.title);return b}
+// Nombres para mostrar y créditos de los modelos (iguales en todos los idiomas).
+const modelNames={'nomos8ksc-4x':'Nomos8kSC','realesrgan-4x':'Real-ESRGAN','digital-art-4x':'Digital Art','upscayl-lite-4x':'Upscayl Lite'};
+const modelCredits={'nomos8ksc-4x':'Helaman · CC BY 4.0','realesrgan-4x':'Real-ESRGAN · BSD-3','digital-art-4x':'Real-ESRGAN · BSD-3','upscayl-lite-4x':'Real-ESRGAN · BSD-3'};
+const modelName=m=>modelNames[m]??m;
+// Ventanita con lo que hace cada modelo; elegir uno ahí también lo selecciona.
+function modelPop(){
+ const pop=$('modelPop'),list=models.map(m=>{
+  const b=el('button');b.setAttribute('aria-current',m===state.model);
+  b.append(el('b','',modelName(m)),el('span','',t('desc_'+m)),el('small','',modelCredits[m]??''));
+  b.onclick=()=>{state.model=$('model').value=m;save();pop.hidePopover()};return b;
+ });
+ pop.replaceChildren(el('h3','',t('modelInfo')),...(list.length?list:[el('p','',t('noAI'))]));
+ const r=$('modelInfo').getBoundingClientRect(),w=Math.min(340,innerWidth-24);
+ pop.style.top=r.bottom+8+'px';pop.style.left=Math.max(12,Math.min(r.right-w,innerWidth-w-12))+'px';
+}
 function select(options,value,onchange){
  const s=el('select');for(const [id,label] of options)s.add(new Option(label,id));
  s.value=value;s.onchange=()=>onchange(s.value);return s;
@@ -85,7 +101,7 @@ function language(){
    b.prepend(icon(b.dataset.icon));
  }
  $('model').title=t('models');$('model').setAttribute('aria-label',t('models'));
- $('model').replaceChildren(...(models.length?models:[t('noAI')]).map(m=>new Option(m,m)));
+ $('model').replaceChildren(...(models.length?models.map(m=>{const o=new Option(modelName(m),m);o.title=t('desc_'+m);return o}):[new Option(t('noAI'))]));
  $('model').disabled=!models.length;if(models.length)$('model').value=state.model;
  refresh();
 }
@@ -300,7 +316,7 @@ function forget(f){
  thumbs.delete(f);metadata.delete(f);undo=[];redo=[];refresh();
 }
 function dialog(title,...elements){
- $('title').textContent=title;$('content').replaceChildren(...elements);
+ $('title').textContent=title;$('content').replaceChildren(...elements);$('content').classList.remove('support');
  $('modal').classList.remove('wide');$('close').hidden=false;$('test').hidden=true;
  if(!$('modal').open)$('modal').showModal();
 }
@@ -346,7 +362,7 @@ async function manageModels(){
   test.disabled=!info.engine||m.state!=='ok'||busy;
   const size=m.bytes?' · '+Math.round(m.bytes/1048576)+' MB':'';
   const item=el('div','model');
-  item.append(row(el('b','',m.name),el('span',m.state==='ok'?'':'warning',t(m.state)+size),test),el('small','',t('desc_'+m.name)),result);
+  item.append(row(el('b','',modelName(m.name)),el('span',m.state==='ok'?'':'warning',t(m.state)+size),test),el('small','',t('desc_'+m.name)+' · '+(modelCredits[m.name]??'')),result);
   list.append(item);
  }
  const add=button(t('importModel'),async()=>{
@@ -370,9 +386,24 @@ function calibrate(index=selected){
  dialog(t('calibrate'),screensList,liveRow,group,el('hr'),...sliders,row(button(t('reset'),()=>{Object.assign(current,{b:0,s:0,t:0,m:0});calibrate(index);changed()}),button(t('done'),()=>$('modal').close(),'accent')));
  $('modal').classList.add('calibration');$('test').hidden=false;$('test').title=t('testHint');
 }
-function donate(){dialog(t('support'),el('p','',t('thanks')))}
+// Enlaces de apoyo: se rellenan con las cuentas del autor. Vacío = esa opción no se muestra.
+const SUPPORT=[
+ ['kofi','cup','https://ko-fi.com/seamline'], // una vez, el monto que quieras
+ ['sponsors','heart',''],   // https://github.com/sponsors/<usuario>: mensual
+];
+function donate(){
+ const promise=el('ul','promise');
+ for(const k of ['promiseFree','promiseAds','promiseNag'])promise.append(el('li','',t(k)));
+ const ways=SUPPORT.filter(w=>w[2]).map(([k,symbol,url])=>{
+  const b=button('',()=>invoke('open_link',{url}).then(()=>{$('modal').close();message(t('supportOpened'))}).catch(error),'way',symbol);
+  const text=el('span');text.append(el('b','',t(k)),el('small','',t(k+'Sub')));b.append(text);return b;
+ });
+ const other=el('div','other');other.append(el('b','',t('supportOther')),el('p','',t('supportOtherText')));
+ dialog(t('support'),el('p','lead',t('supportLead')),promise,...(ways.length?ways:[el('p','soon',t('supportSoon'))]),other);
+ $('content').classList.add('support');
+}
 function menu(){
- const items=[['settings',settings,'palette'],['calibrate',()=>calibrate(),'sliders'],['gallery',showGallery,'grid'],['rotate',schedule,'clock'],['tray',()=>invoke('minimize').catch(error),'eye'],['donate',donate,'heart'],['about',()=>dialog('Seamline · 3.0.0-alpha.3',el('p','','Tauri 2 · Rust · Windows x64'),el('p','',models.join(' · ')||t('noAI'))),'info']];
+ const items=[['settings',settings,'palette'],['calibrate',()=>calibrate(),'sliders'],['gallery',showGallery,'grid'],['rotate',schedule,'clock'],['tray',()=>invoke('minimize').catch(error),'eye'],['donate',donate,'heart'],['about',()=>dialog('Seamline · 3.0.0-alpha.3',el('p','','Tauri 2 · Rust · Windows x64'),el('p','',models.map(modelName).join(' · ')||t('noAI'))),'info']];
  if(files.includes(state.sources[photo()]))items.unshift(['compare',()=>compare(state.sources[photo()],photo()),'eye']);
  popup(innerWidth,$('menu').getBoundingClientRect().bottom+8,items);
 }
@@ -430,7 +461,7 @@ async function enhance(){
  bar.max=100;bar.value=0;busy=true;status();
  const cancel=button(t('cancel'),()=>{cancel.disabled=true;return invoke('progress',{cancel:true})});
  const out=size.map(x=>Math.ceil(x*factor-1e-6)),times='×'+(+factor.toFixed(2)).toLocaleString(state.lang);
- dialog(t('progress'),row(model,times+' · '+t(state.cpu?'cpu':'auto')),el('p','',size.join(' × ')+' → '+out.join(' × ')),el('p','note',t(need>4?'maxScale':'fitScreens').replace('{w}',cw).replace('{h}',ch)),bar,row(percent,cancel));
+ dialog(t('progress'),row(modelName(model),times+' · '+t(state.cpu?'cpu':'auto')),el('p','',size.join(' × ')+' → '+out.join(' × ')),el('p','note',t(need>4?'maxScale':'fitScreens').replace('{w}',cw).replace('{h}',ch)),bar,row(percent,cancel));
  $('close').hidden=true;
  const poll=setInterval(async()=>{const p=await invoke('progress',{cancel:false});if(p>=0){bar.value=p;percent.textContent=p+' %'}},240);
  try{
@@ -532,6 +563,7 @@ async function init(){
  if(!models.includes(state.model))state.model=models[0];
  for(const id in state.photos)if(!files.includes(state.photos[id]))delete state.photos[id];
  $('model').onchange=()=>{state.model=$('model').value;save()};
+ $('modelPop').addEventListener('beforetoggle',e=>{if(e.newState==='open')modelPop()});
  $('menu').onclick=menu;$('donate').onclick=donate;$('gallery').onclick=showGallery;
  $('calibrate').onclick=()=>calibrate();$('test').onclick=toggleTest;$('apply').onclick=()=>output('apply');$('save').onclick=()=>output('export');$('enhance').onclick=enhance;
  $('close').onclick=()=>$('modal').close();
