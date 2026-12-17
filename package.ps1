@@ -2,7 +2,8 @@
 # -SinModelos deja fuera los modelos de IA.
 # Solo van modelos con licencia que permite redistribuir con donaciones (ver LICENCIAS-TERCEROS.txt);
 # Remacri y UltraSharp (CC BY-NC-SA) ya no están en el catálogo; si siguen en tauri-dist, no se copian.
-param([switch]$SinModelos)
+# -Notas: texto que ve el usuario en el aviso de actualización (va en latest.json).
+param([switch]$SinModelos,[string]$Notas='')
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot\env.ps1"
 $env:PATH="$PSScriptRoot\.tools\ucrt64\bin;$env:PATH";$env:RC='windres'
@@ -30,12 +31,21 @@ try {
     Copy-Item $loader.FullName $extra
 
     Push-Location desktop
+    # Firma del actualizador: la clave privada vive fuera del repo. Sin ella no hay actualizaciones.
+    $key='C:\Claude-Workspace\claves-seamline\updater.key'
+    if(!(Test-Path $key)){throw "Falta la clave del actualizador: $key"}
+    $env:TAURI_SIGNING_PRIVATE_KEY=Get-Content $key -Raw;$env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD=''
     try { cargo tauri build --config tauri.bundle.json; if($LASTEXITCODE){throw 'Instalador fallido'} } finally { Pop-Location }
 
     $out="$PSScriptRoot\paquetes";New-Item -ItemType Directory $out -Force|Out-Null
     $tag=if($SinModelos){'-sin-modelos'}else{''}
     $setup=Get-ChildItem desktop\target\release\bundle\nsis\*setup.exe|Sort-Object LastWriteTime|Select-Object -Last 1
-    Copy-Item $setup.FullName "$out\Seamline-$version$tag-Setup.exe" -Force
+    $setupName="Seamline-$version$tag-Setup.exe"
+    Copy-Item $setup.FullName "$out\$setupName" -Force
+    # latest.json: lo que la app instalada lee para saber si hay versión nueva.
+    $sig=(Get-Content "$($setup.FullName).sig" -Raw).Trim()
+    $latest=[ordered]@{version=$version;notes=$Notas;pub_date=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ');platforms=@{'windows-x86_64'=@{signature=$sig;url="https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v$version/$setupName"}}}
+    [IO.File]::WriteAllText("$out\latest.json",($latest|ConvertTo-Json -Depth 5))
 
     # Portable: misma compilación, con portable.txt y las fotos de ejemplo.
     $tmp="$out\portable-tmp";if(Test-Path $tmp){Remove-Item $tmp -Recurse -Force}

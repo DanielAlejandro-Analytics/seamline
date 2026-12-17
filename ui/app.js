@@ -334,6 +334,16 @@ function showGallery(){
  tabs();const bar=el('div','gallerybar');bar.append(input,seg);
  input.oninput=update;update();dialog(t('gallery'),bar,grid);$('modal').classList.add('wide');input.focus();
 }
+// Al abrir y una vez al día, salvo que se apague en Configuración. Sin red o sin versión nueva, calla.
+async function checkUpdate(manual){
+ if(!manual&&(state.updates===false||$('modal').open||tourBox||!state.tour))return; // nunca encima del tutorial
+ let u;try{u=await invoke('check_update')}catch(e){if(manual)error(e);return}
+ if(!u){if(manual)message(t('upToDate'));return}
+ const go=u.portable
+  ?button(t('download'),()=>invoke('open_link',{url:'https://github.com/DanielAlejandro-Analytics/seamline/releases/latest'}).then(()=>$('modal').close()).catch(error),'accent')
+  :button(t('updateNow'),()=>{go.disabled=true;go.textContent=t('updating');invoke('install_update').catch(e=>{go.disabled=false;go.textContent=t('updateNow');error(e)})},'accent');
+ dialog(t('updateTitle').replace('{v}',u.version),el('p','',t(u.portable?'updatePortable':'updateText')),el('div','notes',u.notes||''),row(button(t('later'),()=>$('modal').close()),go));
+}
 function settings(){
  const tile=el('div','themes');
  for(const [k,[bg,a,b,ink,txt]] of Object.entries(themes)){
@@ -346,7 +356,9 @@ function settings(){
  invoke('autostart',{on:null}).then(v=>{boot.checked=v;boot.disabled=false}).catch(error);
  boot.onchange=()=>{boot.disabled=true;invoke('autostart',{on:boot.checked}).then(v=>boot.checked=v,e=>{boot.checked=!boot.checked;error(e)}).finally(()=>boot.disabled=false)};
  const startup=el('label','row');startup.append(t('startup'),boot);
- dialog(t('settings'),row(t('language'),languages),startup,el('hr'),el('b','',t('theme')),tile,el('hr'),row(t('models'),mode),button(t('manageModels'),manageModels,'quiet','spark'),button(t('tutorial'),()=>{$('modal').close();startTour()},'quiet','info'));
+ const auto=el('input');auto.type='checkbox';auto.checked=state.updates!==false;auto.onchange=()=>{state.updates=auto.checked;save()};
+ const updates=el('label','row');updates.append(t('updates'),auto);
+ dialog(t('settings'),row(t('language'),languages),startup,updates,button(t('checkNow'),()=>checkUpdate(true),'quiet','spark'),el('hr'),el('b','',t('theme')),tile,el('hr'),row(t('models'),mode),button(t('manageModels'),manageModels,'quiet','spark'),button(t('tutorial'),()=>{$('modal').close();startTour()},'quiet','info'));
 }
 async function manageModels(){
  dialog(t('manageModels'),el('p','',t('loading')));
@@ -403,7 +415,7 @@ function donate(){
  $('content').classList.add('support');
 }
 function menu(){
- const items=[['settings',settings,'palette'],['calibrate',()=>calibrate(),'sliders'],['gallery',showGallery,'grid'],['rotate',schedule,'clock'],['tray',()=>invoke('minimize').catch(error),'eye'],['donate',donate,'heart'],['about',()=>dialog('Seamline · 3.0.0-alpha.4',el('p','','Tauri 2 · Rust · Windows x64'),el('p','',models.map(modelName).join(' · ')||t('noAI'))),'info']];
+ const items=[['settings',settings,'palette'],['calibrate',()=>calibrate(),'sliders'],['gallery',showGallery,'grid'],['rotate',schedule,'clock'],['tray',()=>invoke('minimize').catch(error),'eye'],['donate',donate,'heart'],['about',()=>dialog('Seamline · 3.0.0-alpha.5',el('p','','Tauri 2 · Rust · Windows x64'),el('p','',models.map(modelName).join(' · ')||t('noAI'))),'info']];
  if(files.includes(state.sources[photo()]))items.unshift(['compare',()=>compare(state.sources[photo()],photo()),'eye']);
  popup(innerWidth,$('menu').getBoundingClientRect().bottom+8,items);
 }
@@ -583,5 +595,6 @@ async function init(){
  $('support').append(el('i'),el('i'));theme();language();
  setInterval(tick,20000);setInterval(watchDisplays,4000);tick();
  maybeTour();
+ setTimeout(checkUpdate,8000);setInterval(checkUpdate,864e5);
 }
 init().catch(error);

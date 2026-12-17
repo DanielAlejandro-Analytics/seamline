@@ -2,6 +2,7 @@
   "mainBinaryName": "Seamline",
   "bundle": {
     "active": true,
+    "createUpdaterArtifacts": true,
     "targets": [
       "nsis"
     ],

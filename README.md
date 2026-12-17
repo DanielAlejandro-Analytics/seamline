@@ -11,7 +11,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white" alt="Windows 10 and 11">
-  <img src="https://img.shields.io/badge/version-3.0.0--alpha.4-F28C1B" alt="Version 3.0.0-alpha.4">
+  <img src="https://img.shields.io/badge/version-3.0.0--alpha.5-F28C1B" alt="Version 3.0.0-alpha.5">
   <img src="https://img.shields.io/badge/price-free-2ea043" alt="Free">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License GPL-3.0"></a>
   <img src="https://img.shields.io/badge/AI-runs%20on%20your%20PC-8957e5" alt="Local AI">
@@ -84,19 +84,22 @@ Seamline places the picture in **real-world space** instead. Tell it how your sc
 
 ## Download
 
-Version **3.0.0-alpha.4** for Windows 10 and 11 (64-bit). This is an early preview: expect rough edges and please report what breaks.
+Version **3.0.0-alpha.5** for Windows 10 and 11 (64-bit). This is an early preview: expect rough edges and please report what breaks.
 
 | Package | Best for | Size |
 |---|---|---|
-| [**Installer** · Seamline-3.0.0-alpha.4-Setup.exe](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.4/Seamline-3.0.0-alpha.4-Setup.exe) | Installs for your user, no admin rights. Adds a Start menu entry and keeps your library in `Pictures\Seamline`. | 103 MB |
-| [**Portable** · Seamline-3.0.0-alpha.4-portable.zip](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.4/Seamline-3.0.0-alpha.4-portable.zip) | Unzip and run. Pictures, settings and models stay in its folder. | 109 MB |
+| [**Installer** · Seamline-3.0.0-alpha.5-Setup.exe](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.5/Seamline-3.0.0-alpha.5-Setup.exe) | Installs for your user, no admin rights. Adds a Start menu entry and keeps your library in `Pictures\Seamline`. | 103 MB |
+| [**Portable** · Seamline-3.0.0-alpha.5-portable.zip](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.5/Seamline-3.0.0-alpha.5-portable.zip) | Unzip and run. Pictures, settings and models stay in its folder. | 109 MB |
 
-Both include the AI engine and the first-run tour. To check a download, compare it with [SHA256SUMS.txt](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.4/SHA256SUMS.txt) using `Get-FileHash <file>`.
+Both include the AI engine and the first-run tour. To check a download, compare it with [SHA256SUMS.txt](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.5/SHA256SUMS.txt) using `Get-FileHash <file>`.
 
 ## FAQ
 
 **Does it need an account or internet?**
-No. Seamline works offline and has no accounts, ads or tracking.
+No. Seamline works offline and has no accounts, ads or tracking. The only connection it makes is the update check: once at launch and once a day it reads a small `latest.json` from this repository's releases, sending nothing about you or your PC. You can turn it off in Settings → Check for updates.
+
+**How do updates work?**
+The installed version updates itself: when a new version is out, Seamline offers it, downloads it, checks its signature and restarts. The portable version only tells you there is a new one and opens the download page. Copy the new files over your folder; your `Fondos` and `ajustes.json` stay.
 
 **Are my pictures uploaded for the AI enhance?**
 No. The models run on your own PC. Nothing leaves your computer.

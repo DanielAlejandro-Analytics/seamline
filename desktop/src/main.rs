@@ -637,7 +637,8 @@ async fn model_test(model: String, cpu: bool) -> Res<String> {
     .map_err(err)?
 }
 /// Sitios a los que la interfaz puede mandar al navegador: solo los de apoyo al proyecto.
-const LINKS: [&str; 4] = [
+const LINKS: [&str; 5] = [
+    "https://github.com/DanielAlejandro-Analytics/seamline/releases",
     "https://ko-fi.com/",
     "https://github.com/sponsors/",
     "https://www.paypal.com/",
@@ -661,6 +662,29 @@ fn open_link(url: String) -> Res<()> {
         .spawn()
         .map(drop)
         .map_err(err)
+}
+/// Lee latest.json de la última versión en GitHub; la firma se comprueba con la clave pública de tauri.conf.json.
+#[tauri::command]
+async fn check_update(app: tauri::AppHandle) -> Res<Option<Value>> {
+    use tauri_plugin_updater::UpdaterExt;
+    let update = app.updater().map_err(err)?.check().await.map_err(err)?;
+    Ok(update.map(|u| json!({"version":u.version,"notes":u.body,"portable":portable()})))
+}
+/// Solo la versión instalada: la portable no tiene instalador que reemplazar y abre la página de descarga.
+#[tauri::command]
+async fn install_update(app: tauri::AppHandle) -> Res<()> {
+    use tauri_plugin_updater::UpdaterExt;
+    if portable() {
+        return Err("La versión portable se actualiza descargándola de nuevo".into());
+    }
+    let Some(update) = app.updater().map_err(err)?.check().await.map_err(err)? else {
+        return Ok(());
+    };
+    update
+        .download_and_install(|_, _| {}, || {})
+        .await
+        .map_err(err)?;
+    app.restart()
 }
 #[tauri::command]
 fn minimize(window: tauri::WebviewWindow) -> Res<()> {
@@ -686,6 +710,7 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             restore(app);
         }))
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(move |app| {
             tauri::tray::TrayIconBuilder::new()
                 .icon(app.default_window_icon().unwrap().clone())
@@ -716,6 +741,8 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             open_link,
+            check_update,
+            install_update,
             studio,
             pick,
             archive,
@@ -746,6 +773,10 @@ mod tests {
     fn links_are_limited() {
         assert!(allowed("https://ko-fi.com/seamline"));
         assert!(allowed("https://github.com/sponsors/alguien"));
+        assert!(allowed(
+            "https://github.com/DanielAlejandro-Analytics/seamline/releases/latest"
+        ));
+        assert!(!allowed("https://github.com/otro/repo/releases"));
         assert!(!allowed("https://ko-fi.com.malo.com/x"));
         assert!(!allowed("http://ko-fi.com/seamline"));
         assert!(!allowed("https://ko-fi.com/a\" & calc"));

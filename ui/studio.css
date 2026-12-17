@@ -105,3 +105,4 @@ body:has(.calibration[open]) aside{visibility:hidden}
 #modelPop button[aria-current=true]{background:var(--active);border-color:color-mix(in srgb,var(--a) 55%,transparent)}
 #modelPop b{font-size:14px}#modelPop span{font-size:13px;line-height:1.45;color:var(--muted)}#modelPop small{font-size:11px;color:var(--muted);opacity:.7}
 @media(prefers-reduced-motion:reduce){#modelPop{transition:none}}
+.notes{white-space:pre-wrap;max-height:38vh;overflow:auto;font-size:.92em;opacity:.85;margin-bottom:12px}
