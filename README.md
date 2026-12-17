@@ -11,7 +11,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white" alt="Windows 10 and 11">
-  <img src="https://img.shields.io/badge/version-3.0.0--alpha.5-F28C1B" alt="Version 3.0.0-alpha.5">
+  <img src="https://img.shields.io/badge/version-3.0.0--alpha.6-F28C1B" alt="Version 3.0.0-alpha.6">
   <img src="https://img.shields.io/badge/price-free-2ea043" alt="Free">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License GPL-3.0"></a>
   <img src="https://img.shields.io/badge/AI-runs%20on%20your%20PC-8957e5" alt="Local AI">
@@ -84,14 +84,14 @@ Seamline places the picture in **real-world space** instead. Tell it how your sc
 
 ## Download
 
-Version **3.0.0-alpha.5** for Windows 10 and 11 (64-bit). This is an early preview: expect rough edges and please report what breaks.
+Version **3.0.0-alpha.6** for Windows 10 and 11 (64-bit). This is an early preview: expect rough edges and please report what breaks.
 
 | Package | Best for | Size |
 |---|---|---|
-| [**Installer** · Seamline-3.0.0-alpha.5-Setup.exe](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.5/Seamline-3.0.0-alpha.5-Setup.exe) | Installs for your user, no admin rights. Adds a Start menu entry and keeps your library in `Pictures\Seamline`. | 104 MB |
-| [**Portable** · Seamline-3.0.0-alpha.5-portable.zip](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.5/Seamline-3.0.0-alpha.5-portable.zip) | Unzip and run. Pictures, settings and models stay in its folder. | 111 MB |
+| [**Installer** · Seamline-3.0.0-alpha.6-Setup.exe](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.6/Seamline-3.0.0-alpha.6-Setup.exe) | Installs for your user, no admin rights. Adds a Start menu entry and keeps your library in `Pictures\Seamline`. | 104 MB |
+| [**Portable** · Seamline-3.0.0-alpha.6-portable.zip](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.6/Seamline-3.0.0-alpha.6-portable.zip) | Unzip and run. Pictures, settings and models stay in its folder. | 111 MB |
 
-Both include the AI engine and the first-run tour. To check a download, compare it with [SHA256SUMS.txt](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.5/SHA256SUMS.txt) using `Get-FileHash <file>`.
+Both include the AI engine and the first-run tour. To check a download, compare it with [SHA256SUMS.txt](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.6/SHA256SUMS.txt) using `Get-FileHash <file>`.
 
 ## FAQ
 
