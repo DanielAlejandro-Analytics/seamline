@@ -26,7 +26,8 @@ function icon(name){
  return s;
 }
 function el(tag,cls='',text=''){const e=document.createElement(tag);e.className=cls;e.textContent=text;return e}
-function row(...children){const e=el('div','row');e.append(...children);return e}
+// Los textos van en <span>: dos textos sueltos seguidos se funden en un solo hueco del flex y quedan pegados.
+function row(...children){const e=el('div','row');e.append(...children.map(c=>typeof c==='string'?el('span','',c):c));return e}
 function button(text,action,cls='',symbol=''){
  const b=el('button',cls,text);if(symbol)b.prepend(icon(symbol));b.onclick=action;return b;
 }
@@ -84,7 +85,8 @@ const job=(i=target())=>({file:photo(i),target:i,gap:state.gap,calibration:scree
 // Los ajustes viven en ajustes.json junto al ejecutable; se agrupan las escrituras seguidas.
 const flushSave=()=>{clearTimeout(saveTimer);saveTimer=null;return invoke('save_settings',{text:JSON.stringify(state)}).catch(error)};
 const save=()=>{clearTimeout(saveTimer);saveTimer=setTimeout(flushSave,300)};
-addEventListener('pagehide',()=>{if(saveTimer)flushSave()}); // al cerrar antes de los 300 ms
+// Rust la llama al cerrar la ventana: guarda lo que esperaba los 300 ms y recién entonces sale.
+async function closing(){if(saveTimer)await flushSave();invoke('quit')}
 const baseRotation=()=>({on:false,mode:'interval',dest:'',day:'',night:'',dayAt:'07:00',nightAt:'19:00',last:'',at:0,slot:''});
 function message(text){$('toast').textContent=text;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,3900)}
 function error(e){console.error(e);if($('modal').open){const p=el('p','warning',String(e));$('content').append(p)}else message(String(e))}

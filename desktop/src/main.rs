@@ -705,6 +705,10 @@ async fn install_update(app: tauri::AppHandle) -> Res<()> {
     app.restart()
 }
 #[tauri::command]
+fn quit(app: tauri::AppHandle) {
+    app.exit(0)
+}
+#[tauri::command]
 fn minimize(window: tauri::WebviewWindow) -> Res<()> {
     window.hide().map_err(err)
 }
@@ -749,12 +753,23 @@ fn main() {
             }
             Ok(())
         })
-        .on_window_event(|_, event| {
-            if let tauri::WindowEvent::CloseRequested { api, .. } = event
-                && PROGRESS.load(SeqCst) >= 0
-            {
-                CANCEL.store(true, SeqCst);
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
+                if PROGRESS.load(SeqCst) >= 0 {
+                    CANCEL.store(true, SeqCst);
+                    return;
+                }
+                // Se oculta ya y sale cuando la interfaz guardó lo pendiente (o a los 3 s si no responde).
+                let _ = window.hide();
+                let app = window.app_handle().clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(Duration::from_secs(3));
+                    app.exit(0)
+                });
+                if let Some(w) = window.app_handle().get_webview_window("main") {
+                    let _ = w.eval("closing()");
+                }
             }
         })
         .invoke_handler(tauri::generate_handler![
@@ -773,6 +788,7 @@ fn main() {
             enhance,
             progress,
             minimize,
+            quit,
             load_settings,
             save_settings,
             autostart,
