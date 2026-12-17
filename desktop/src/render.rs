@@ -65,7 +65,7 @@ const TOO_BIG: &str = "La imagen excede los límites del motor.";
 const DISPLAY: &str = "Revisa las pantallas y la calibración.";
 const MAX_PIXELS: u64 = 144_000_000;
 
-pub fn load(path: &Path) -> Result<DynamicImage, String> {
+fn decoder(path: &Path) -> Result<impl ImageDecoder, String> {
     let mut reader = ImageReader::open(path)
         .and_then(|r| r.with_guessed_format())
         .map_err(|e| e.to_string())?;
@@ -74,7 +74,7 @@ pub fn load(path: &Path) -> Result<DynamicImage, String> {
     limits.max_image_height = Some(32768);
     limits.max_alloc = Some(768 << 20);
     reader.limits(limits);
-    let mut decoder = reader.into_decoder().map_err(|e| e.to_string())?;
+    let decoder = reader.into_decoder().map_err(|e| e.to_string())?;
     let (w, h) = decoder.dimensions();
     if w == 0
         || h == 0
@@ -83,10 +83,26 @@ pub fn load(path: &Path) -> Result<DynamicImage, String> {
     {
         return Err(TOO_BIG.into());
     }
+    Ok(decoder)
+}
+
+pub fn load(path: &Path) -> Result<DynamicImage, String> {
+    let mut decoder = decoder(path)?;
     let orientation = decoder.orientation().map_err(|e| e.to_string())?;
     let mut img = DynamicImage::from_decoder(decoder).map_err(|e| e.to_string())?;
     img.apply_orientation(orientation);
     Ok(img)
+}
+
+/// Ancho y alto ya girados según EXIF, sin decodificar los píxeles.
+pub fn size(path: &Path) -> Result<(u32, u32), String> {
+    use image::metadata::Orientation::*;
+    let mut decoder = decoder(path)?;
+    let (w, h) = decoder.dimensions();
+    Ok(match decoder.orientation().map_err(|e| e.to_string())? {
+        Rotate90 | Rotate270 | Rotate90FlipH | Rotate270FlipH => (h, w),
+        _ => (w, h),
+    })
 }
 
 pub fn data_url(img: &RgbImage) -> Result<String, String> {

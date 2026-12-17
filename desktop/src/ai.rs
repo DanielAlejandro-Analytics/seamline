@@ -369,8 +369,15 @@ pub(crate) fn child(args: &[String]) -> i32 {
         if !valid(name) || !name.to_lowercase().ends_with(".png") {
             return Err("Nombre de salida inválido".into());
         }
+        if file == super::TEST {
+            return Err("La imagen de prueba no se mejora".into());
+        }
         let out = dir("Trabajo")?.join(name);
         let src = super::render::load(&source(file)?)?.to_rgb8();
+        let whole = factor.ceil() as u64;
+        if src.width() as u64 * src.height() as u64 > 144_000_000 / (whole * whole) {
+            return Err("La salida supera 144 MP.".into());
+        }
         let engine = Engine::new(&root(), &models_for(model), model, mode == "cpu")?;
         let mut stdout = std::io::stdout();
         let _ = writeln!(stdout, "0");

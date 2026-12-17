@@ -62,7 +62,7 @@ const themes={
  rose:['#fcecf1','#bd2659','#d23667','#fff','#371526'],
  coffee:['#f1e4d3','#734530','#93502e','#fff','#35241c']
 };
-let state,screens,files,models,storage,installLang,selected=0,editing=false,filter='all',busy=false;
+let state,screens,files,models,version,storage,installLang,selected=0,editing=false,filter='all',busy=false;
 let updatePending=false,updateChecking=false,toastTimer,saveTimer,revision=0,painting=false,timer,queued=false,config={};
 let undo=[],redo=[];
 const metadata=new Map(), thumbs=new Map();
@@ -82,7 +82,9 @@ const toneKey=(n,f=photo(-1))=>JSON.stringify(['span@'+screens[n].id,f]);
 const tone=n=>state.edits[toneKey(n)]??=baseTone();
 const job=(i=target())=>({file:photo(i),target:i,gap:state.gap,calibration:screens.map((_,n)=>cal(n)),edit:{...edit(i)},tones:i<0?screens.map((_,n)=>({...baseTone(),...state.edits[toneKey(n)]})):[]});
 // Los ajustes viven en ajustes.json junto al ejecutable; se agrupan las escrituras seguidas.
-const save=()=>{clearTimeout(saveTimer);saveTimer=setTimeout(()=>invoke('save_settings',{text:JSON.stringify(state)}).catch(error),300)};
+const flushSave=()=>{clearTimeout(saveTimer);saveTimer=null;return invoke('save_settings',{text:JSON.stringify(state)}).catch(error)};
+const save=()=>{clearTimeout(saveTimer);saveTimer=setTimeout(flushSave,300)};
+addEventListener('pagehide',()=>{if(saveTimer)flushSave()}); // al cerrar antes de los 300 ms
 const baseRotation=()=>({on:false,mode:'interval',dest:'',day:'',night:'',dayAt:'07:00',nightAt:'19:00',last:'',at:0,slot:''});
 function message(text){$('toast').textContent=text;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,3900)}
 function error(e){console.error(e);if($('modal').open){const p=el('p','warning',String(e));$('content').append(p)}else message(String(e))}
@@ -192,7 +194,7 @@ const testJob=()=>({file:':prueba',target:screens.length>1?-1:0,gap:state.gap,ca
 const idle=async()=>{while(busy)await new Promise(r=>setTimeout(r,100))};
 async function restorePhotos(){
  await idle();
- if(state.span||screens.length<2)return output('apply',job(-1),true);
+ if(state.span)return output('apply',job(-1),true);
  for(let i=0;i<screens.length;i++)await output('apply',job(i),true);
 }
 async function toggleTest(){
@@ -424,7 +426,7 @@ function donate(){
  $('content').classList.add('support');
 }
 function menu(){
- const items=[['settings',settings,'palette'],['calibrate',()=>calibrate(),'sliders'],['gallery',showGallery,'grid'],['rotate',schedule,'clock'],['tray',()=>invoke('minimize').catch(error),'eye'],['donate',donate,'heart'],['about',()=>dialog('Seamline · 3.0.0-alpha.6',el('p','','Tauri 2 · Rust · Windows x64'),el('p','',models.map(modelName).join(' · ')||t('noAI'))),'info']];
+ const items=[['settings',settings,'palette'],['calibrate',()=>calibrate(),'sliders'],['gallery',showGallery,'grid'],['rotate',schedule,'clock'],['tray',()=>invoke('minimize').catch(error),'eye'],['donate',donate,'heart'],['about',()=>dialog('Seamline · '+version,el('p','','Tauri 2 · Rust · Windows x64'),el('p','',models.map(modelName).join(' · ')||t('noAI'))),'info']];
  if(files.includes(state.sources[photo()]))items.unshift(['compare',()=>compare(state.sources[photo()],photo()),'eye']);
  popup(innerWidth,$('menu').getBoundingClientRect().bottom+8,items);
 }
@@ -523,8 +525,9 @@ async function tick(){
  }
  const j=job(i);j.file=file;j.edit=state.edits[JSON.stringify([dest(i),file])]||baseEdit();
  if(i<0)j.tones=screens.map((_,n)=>({...baseTone(),...state.edits[toneKey(n,file)]}));
- r.at=Date.now();save();
- try{await output('apply',j);Object.assign(r,{last:file,slot})}catch(e){error(e)}
+ // Si falla, se marca como vista para pasar a la siguiente en 20 s en vez de reintentar la misma.
+ try{await output('apply',j);Object.assign(r,{at:Date.now(),last:file,slot})}catch(e){r.last=file;error(e)}
+ save();
 }
 function schedule(){
  const r=state.rot;
@@ -563,7 +566,7 @@ async function watchDisplays(){
  $('monitors').replaceChildren();message(t('displaysChanged'));refresh();
 }
 async function init(){
- const data=await invoke('studio');({files,models,monitors:screens}=data);
+ const data=await invoke('studio');({files,models,version,monitors:screens}=data);
  const initial=data.initial.split(/\r?\n/);
  storage='seamline-'+(data.scope||'local');
  state={theme:'amber',lang:'es',span:screens.length>1,cal:{},gap:0,photos:{},favs:[],tags:{},sources:{},edits:{},model:models[0],cpu:false,factor:2,pool:'favorites',minutes:15};
