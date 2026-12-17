@@ -1,4 +1,4 @@
-# Seamline · 3.0.0-alpha.3
+# Seamline · 3.0.0-alpha.4
 
 Un fondo continuo para todas tus pantallas. Antes se llamaba «Duo fondos».
 
@@ -83,13 +83,13 @@ Estado de la alfa local y básica por idioma (es, en, pt, hi) respectivamente, 1
 
 ## Descargas
 
-Versión 3.0.0-alpha.3, para Windows 10 y 11 de 64 bits. Están todas en [Versiones](https://github.com/DanielAlejandro-Analytics/seamline/releases).
+Versión 3.0.0-alpha.4, para Windows 10 y 11 de 64 bits. Están todas en [Versiones](https://github.com/DanielAlejandro-Analytics/seamline/releases).
 
 | Paquete | Para qué | Tamaño |
 |---|---|---|
-| [Instalador · Seamline-3.0.0-alpha.3-Setup.exe](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.3/Seamline-3.0.0-alpha.3-Setup.exe) | Se instala para tu usuario, sin permisos de administrador. Crea un acceso en el menú Inicio y guarda la biblioteca en `Imágenes\Seamline`. | 77 MB |
-| [Portable · Seamline-3.0.0-alpha.3-portable.zip](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.3/Seamline-3.0.0-alpha.3-portable.zip) | Se descomprime y se usa. Las fotos, los ajustes y los modelos se quedan en su carpeta. | 86 MB |
+| [Instalador · Seamline-3.0.0-alpha.4-Setup.exe](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.4/Seamline-3.0.0-alpha.4-Setup.exe) | Se instala para tu usuario, sin permisos de administrador. Crea un acceso en el menú Inicio y guarda la biblioteca en `Imágenes\Seamline`. | 103 MB |
+| [Portable · Seamline-3.0.0-alpha.4-portable.zip](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.4/Seamline-3.0.0-alpha.4-portable.zip) | Se descomprime y se usa. Las fotos, los ajustes y los modelos se quedan en su carpeta. | 109 MB |
 
-Los dos traen el motor de IA, 4 modelos y el tutorial de la primera vez. Para comprobar que el archivo bajó entero, compáralo con [SHA256SUMS.txt](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.3/SHA256SUMS.txt) usando `Get-FileHash <archivo>`.
+Los dos traen el motor de IA, 4 modelos y el tutorial de la primera vez. Para comprobar que el archivo bajó entero, compáralo con [SHA256SUMS.txt](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.4/SHA256SUMS.txt) usando `Get-FileHash <archivo>`.
 
 Para generarlos desde el código: `powershell -NoProfile -ExecutionPolicy Bypass -File .\package.ps1`. Con `-SinModelos`, salen sin la IA.

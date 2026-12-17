@@ -403,7 +403,7 @@ function donate(){
  $('content').classList.add('support');
 }
 function menu(){
- const items=[['settings',settings,'palette'],['calibrate',()=>calibrate(),'sliders'],['gallery',showGallery,'grid'],['rotate',schedule,'clock'],['tray',()=>invoke('minimize').catch(error),'eye'],['donate',donate,'heart'],['about',()=>dialog('Seamline · 3.0.0-alpha.3',el('p','','Tauri 2 · Rust · Windows x64'),el('p','',models.map(modelName).join(' · ')||t('noAI'))),'info']];
+ const items=[['settings',settings,'palette'],['calibrate',()=>calibrate(),'sliders'],['gallery',showGallery,'grid'],['rotate',schedule,'clock'],['tray',()=>invoke('minimize').catch(error),'eye'],['donate',donate,'heart'],['about',()=>dialog('Seamline · 3.0.0-alpha.4',el('p','','Tauri 2 · Rust · Windows x64'),el('p','',models.map(modelName).join(' · ')||t('noAI'))),'info']];
  if(files.includes(state.sources[photo()]))items.unshift(['compare',()=>compare(state.sources[photo()],photo()),'eye']);
  popup(innerWidth,$('menu').getBoundingClientRect().bottom+8,items);
 }

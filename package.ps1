@@ -1,4 +1,4 @@
-﻿# Genera en paquetes\ la versión portable (.zip) y el instalador (Setup.exe).
+# Genera en paquetes\ la versión portable (.zip) y el instalador (Setup.exe).
 # -SinModelos deja fuera los modelos de IA.
 # Solo van modelos con licencia que permite redistribuir con donaciones (ver LICENCIAS-TERCEROS.txt);
 # Remacri y UltraSharp (CC BY-NC-SA) ya no están en el catálogo; si siguen en tauri-dist, no se copian.
@@ -6,6 +6,8 @@ param([switch]$SinModelos)
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot\env.ps1"
 $env:PATH="$PSScriptRoot\.tools\ucrt64\bin;$env:PATH";$env:RC='windres'
+# Sin rutas de esta PC dentro del .exe publicado.
+$env:RUSTFLAGS="--remap-path-prefix=$PSScriptRoot=seamline --remap-path-prefix=$PSScriptRoot\.tools\cargo\registry=registry"
 Push-Location $PSScriptRoot
 try {
     $version=(Get-Content desktop\tauri.conf.json -Raw|ConvertFrom-Json).version
