@@ -8,7 +8,7 @@ body:
     attributes:
       label: Seamline version
       description: Check Settings -> About or the downloaded filename
-      placeholder: "3.0.0-alpha.7"
+      placeholder: "3.0.0-alpha.8"
     validations:
       required: true
   - type: dropdown
