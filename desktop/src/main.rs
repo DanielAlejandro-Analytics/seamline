@@ -663,14 +663,14 @@ async fn model_test(model: String, cpu: bool) -> Res<String> {
 /// Sitios a los que la interfaz puede mandar al navegador.
 #[cfg(not(feature = "store"))]
 const LINKS: [&str; 5] = [
-    "https://github.com/DanielAlejandro-Analytics/seamline/releases",
+    "https://github.com/kerfworks/seamline/releases",
     "https://ko-fi.com/",
     "https://github.com/sponsors/",
     "https://www.paypal.com/",
     "https://paypal.me/",
 ];
 #[cfg(feature = "store")]
-const LINKS: [&str; 1] = ["https://github.com/DanielAlejandro-Analytics/seamline"];
+const LINKS: [&str; 1] = ["https://github.com/kerfworks/seamline"];
 fn allowed(url: &str) -> bool {
     url.len() < 300
         && LINKS.iter().any(|p| url.starts_with(p))
@@ -837,7 +837,7 @@ mod tests {
         assert!(allowed("https://ko-fi.com/seamline"));
         assert!(allowed("https://github.com/sponsors/alguien"));
         assert!(allowed(
-            "https://github.com/DanielAlejandro-Analytics/seamline/releases/latest"
+            "https://github.com/kerfworks/seamline/releases/latest"
         ));
         assert!(!allowed("https://github.com/otro/repo/releases"));
         assert!(!allowed("https://ko-fi.com.malo.com/x"));
@@ -849,9 +849,7 @@ mod tests {
     #[cfg(feature = "store")]
     #[test]
     fn store_links_exclude_donations() {
-        assert!(allowed(
-            "https://github.com/DanielAlejandro-Analytics/seamline"
-        ));
+        assert!(allowed("https://github.com/kerfworks/seamline"));
         assert!(!allowed("https://ko-fi.com/seamline"));
         assert!(!allowed("https://github.com/sponsors/alguien"));
         assert!(!allowed("https://www.paypal.com/donate"));

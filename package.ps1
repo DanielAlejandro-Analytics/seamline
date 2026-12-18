@@ -44,7 +44,7 @@ try {
     Copy-Item $setup.FullName "$out\$setupName" -Force
     # latest.json: lo que la app instalada lee para saber si hay versión nueva.
     $sig=(Get-Content "$($setup.FullName).sig" -Raw).Trim()
-    $latest=[ordered]@{version=$version;notes=$Notas;pub_date=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ');platforms=@{'windows-x86_64'=@{signature=$sig;url="https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v$version/$setupName"}}}
+    $latest=[ordered]@{version=$version;notes=$Notas;pub_date=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ');platforms=@{'windows-x86_64'=@{signature=$sig;url="https://github.com/kerfworks/seamline/releases/download/v$version/$setupName"}}}
     [IO.File]::WriteAllText("$out\latest.json",($latest|ConvertTo-Json -Depth 5))
 
     # Portable: misma compilación, con portable.txt y las fotos de ejemplo.

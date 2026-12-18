@@ -30,7 +30,7 @@
   "plugins": {
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDQ3OEU3REYxQkQ2RkYzMjQKUldRazgyKzk4WDJPUi83WUdJRUtpNXNwby82UUtBNkZtYTY5SjVPejRnMDU5aU5NdWlTZllSdjkK",
-      "endpoints": ["https://github.com/DanielAlejandro-Analytics/seamline/releases/latest/download/latest.json"],
+      "endpoints": ["https://github.com/kerfworks/seamline/releases/latest/download/latest.json"],
       "windows": { "installMode": "passive" }
     }
   }

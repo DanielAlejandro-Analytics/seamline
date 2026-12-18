@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/DanielAlejandro-Analytics/seamline/releases/latest"><img src="https://img.shields.io/badge/Download%20for%20Windows-F28C1B?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows"></a>
+  <a href="https://github.com/kerfworks/seamline/releases/latest"><img src="https://img.shields.io/badge/Download%20for%20Windows-F28C1B?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows"></a>
   &nbsp;
   <a href="https://ko-fi.com/seamline"><img src="https://img.shields.io/badge/Support%20on%20Ko--fi-FF5E5B?style=for-the-badge&logo=kofi&logoColor=white" alt="Support on Ko-fi"></a>
 </p>
@@ -89,10 +89,10 @@ Version **3.0.0-alpha.7** for Windows 10 and 11 (64-bit). This is an early previ
 
 | Package | Best for | Size |
 |---|---|---|
-| [**Installer** · Seamline-3.0.0-alpha.7-Setup.exe](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.7/Seamline-3.0.0-alpha.7-Setup.exe) | Installs for your user, no admin rights. Adds a Start menu entry and keeps your library in `Pictures\Seamline`. | 104 MB |
-| [**Portable** · Seamline-3.0.0-alpha.7-portable.zip](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.7/Seamline-3.0.0-alpha.7-portable.zip) | Unzip and run. Pictures, settings and models stay in its folder. | 111 MB |
+| [**Installer** · Seamline-3.0.0-alpha.7-Setup.exe](https://github.com/kerfworks/seamline/releases/download/v3.0.0-alpha.7/Seamline-3.0.0-alpha.7-Setup.exe) | Installs for your user, no admin rights. Adds a Start menu entry and keeps your library in `Pictures\Seamline`. | 104 MB |
+| [**Portable** · Seamline-3.0.0-alpha.7-portable.zip](https://github.com/kerfworks/seamline/releases/download/v3.0.0-alpha.7/Seamline-3.0.0-alpha.7-portable.zip) | Unzip and run. Pictures, settings and models stay in its folder. | 111 MB |
 
-Both include the AI engine and the first-run tour. To check a download, compare it with [SHA256SUMS.txt](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.7/SHA256SUMS.txt) using `Get-FileHash <file>`.
+Both include the AI engine and the first-run tour. To check a download, compare it with [SHA256SUMS.txt](https://github.com/kerfworks/seamline/releases/download/v3.0.0-alpha.7/SHA256SUMS.txt) using `Get-FileHash <file>`.
 
 ## FAQ
 

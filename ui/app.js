@@ -359,7 +359,7 @@ async function checkUpdate(manual){
  if(!u){if(manual)message(t('upToDate'));return}
  if(!manual&&($('modal').open||tourBox)){updatePending=true;return} // se abrió algo mientras se consultaba GitHub
  const go=u.portable
-  ?button(t('download'),()=>invoke('open_link',{url:'https://github.com/DanielAlejandro-Analytics/seamline/releases/latest'}).then(()=>$('modal').close()).catch(error),'accent')
+  ?button(t('download'),()=>invoke('open_link',{url:'https://github.com/kerfworks/seamline/releases/latest'}).then(()=>$('modal').close()).catch(error),'accent')
   :button(t('updateNow'),()=>{go.disabled=true;go.textContent=t('updating');invoke('install_update').catch(e=>{go.disabled=false;go.textContent=t('updateNow');error(e)})},'accent');
  dialog(t('updateTitle').replace('{v}',u.version),el('p','',t(u.portable?'updatePortable':'updateText')),el('div','notes',u.notes||''),row(button(t('later'),()=>$('modal').close()),go));
 }
