@@ -1,95 +1,141 @@
-# Seamline · 3.0.0-alpha.7
+<p align="center">
+  <img src="ui/logo.png" width="88" alt="Logo de Seamline">
+</p>
 
-Un fondo continuo para todas tus pantallas. Antes se llamaba «Duo fondos».
+<h1 align="center">Seamline</h1>
 
-La interfaz de escritorio se ejecuta en Tauri 2 con WebView2 y ya no depende de .NET. Abre `native-dist\Seamline.exe` en Windows x64 y conserva `WebView2Loader.dll` junto a él. Se necesitan WebView2 Runtime y una carpeta con permiso de escritura. La alfa 2 sigue en `tauri-dist` con su auxiliar `DuoBridge.exe`. Ambas comparten identificador de instancia única: si una está abierta, abrir la otra solo trae la primera al frente.
+<p align="center">
+  <b>Un fondo continuo en todas tus pantallas, alineado aunque no sean iguales.</b><br>
+  ¿Distinto tamaño, altura o escala? La imagen sigue recta al cruzar la unión.
+</p>
 
-## Probar la interfaz
+<p align="center">
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white" alt="Windows 10 y 11">
+  <img src="https://img.shields.io/badge/versión-3.0.0--alpha.7-F28C1B" alt="Versión 3.0.0-alpha.7">
+  <img src="https://img.shields.io/badge/precio-gratis-2ea043" alt="Gratis">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-GPL--3.0-blue" alt="Licencia GPL-3.0"></a>
+  <img src="https://img.shields.io/badge/IA-corre%20en%20tu%20PC-8957e5" alt="IA local">
+</p>
 
-1. Elige Ocaso, Boreal o Bruma. Cambia entre **Extendido** y **Por pantalla**. En el segundo modo selecciona un monitor.
-2. Ajusta el encuadre y la calibración. **Guardar como** genera un PNG sin modificar el escritorio. En modo extendido incluye el espacio del marco.
-3. **Subir imagen** añade copias en `Fondos`. El menú de la tarjeta permite clasificar para una o dos pantallas. Las retiradas pasan a `Archivadas`. Temas, favoritos y ajustes viven en el perfil local de WebView2, separados por carpeta.
-4. En la copia local con motor opcional, **Mejorar** abre al terminar un comparador con divisor móvil. Para volver a comparar conserva ambos archivos. Los modelos y `ncnn.dll` se excluyen del paquete básico y del repositorio.
-5. **Aplicar** y la rotación cambian el escritorio real. Evita dos rotaciones simultáneas. La rotación funciona durante la sesión. Desde el menú puedes minimizar a la bandeja y restaurar con un clic en el icono o abriendo de nuevo el ejecutable.
+<p align="center">
+  <a href="https://github.com/DanielAlejandro-Analytics/seamline/releases/latest"><img src="https://img.shields.io/badge/Descargar%20para%20Windows-F28C1B?style=for-the-badge&logo=windows&logoColor=white" alt="Descargar para Windows"></a>
+  &nbsp;
+  <a href="https://ko-fi.com/seamline"><img src="https://img.shields.io/badge/Apoyar%20en%20Ko--fi-FF5E5B?style=for-the-badge&logo=kofi&logoColor=white" alt="Apoyar en Ko-fi"></a>
+</p>
 
-## Desarrollo en Windows x64
+<p align="center">
+  <a href="#por-qué-seamline">Por qué</a> ·
+  <a href="#funciones">Funciones</a> ·
+  <a href="#descargas">Descargas</a> ·
+  <a href="#preguntas-frecuentes">Preguntas frecuentes</a> ·
+  <a href="#apoyar">Apoyar</a> ·
+  <a href="CONTRIBUTING.md">Contribuir</a> ·
+  <a href="README.md">English</a>
+</p>
 
-`ui/` contiene HTML, CSS y JavaScript local en siete idiomas. `desktop/` integra Tauri con `seamline-core` para vista previa y exportación. `desktop/src/wallpaper.rs` detecta monitores y aplica fondos con `IDesktopWallpaper`, verifica la disposición y restaura los fondos anteriores si falla a medias. `desktop/src/ai.rs` carga `ncnn.dll` en tiempo de ejecución, comprueba el SHA-256 de los cuatro modelos del catálogo, todos de licencia libre (Nomos8kSC, Real-ESRGAN x4plus, digital-art y upscayl-lite), y amplía por bloques. Remacri y UltraSharp se quitaron por su licencia no comercial (CC BY-NC-SA). Créditos y licencias en `LICENCIAS-TERCEROS.txt`. La IA corre en el mismo ejecutable con `--ai` como proceso hijo: cancelar lo termina y un fallo del controlador no cierra la interfaz. `build-tauri.ps1` copia `ncnn.dll` y `modelos` de `tauri-dist` si existen. Los ajustes se guardan en `ajustes.json` junto al ejecutable (la primera vez se migran desde WebView2 si existen en la misma carpeta). La rotación por intervalo o por día y noche sigue activa al reabrir. Configuración permite iniciar con Windows en la bandeja (valor `DuoFondosTauri` en Run del usuario, con `--bandeja`) y gestionar modelos: estado, importación por contenido verificado y prueba en un proceso aparte (`--probe`). Los cambios de monitores se detectan cada 4 s. Falta la comprobación física en monitores. El botón de donación espera una URL.
+<p align="center">
+  <img src="docs/images/hero.jpg" alt="Un fondo continuo cruzando dos monitores de distinto tamaño y altura">
+</p>
 
-Ejecutar en PowerShell desde la raíz con Cargo y el toolchain x86_64-pc-windows-gnu, GCC UCRT64, windres y el compilador de .NET Framework. La instalación privada bajo `.tools` se detecta si existe. En otra máquina preparar las herramientas en PATH y definir RC como windres. Los archivos Cargo.lock fijan las dependencias. La primera compilación necesita acceso a las dependencias de Cargo.
+## Por qué Seamline
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\build-tauri.ps1
-. .\env.ps1
-if (Test-Path .\.tools\ucrt64\bin) { $env:PATH="$PWD\.tools\ucrt64\bin;$env:PATH" }
-$env:RC="windres"
-cargo test --release --locked
-cargo test --release --locked --manifest-path desktop/Cargo.toml
-cargo clippy --release --locked --manifest-path desktop/Cargo.toml --all-targets -- -D warnings
-```
+El modo **Expandir** de Windows coloca la imagen sobre la grilla de píxeles del escritorio. Si tus monitores tienen distinto tamaño, resolución, escala o están a diferente altura en el escritorio, la foto se quiebra en el borde: las líneas saltan y los objetos cambian de tamaño de una pantalla a otra.
 
-El directorio `tauri-dist` es para pruebas locales. Revisa licencias y distribución antes de publicar. `build.ps1` sigue siendo el flujo anterior.
+Seamline ubica la imagen en **espacio físico real**. Indícale una sola vez cómo están puestos tus monitores sobre la mesa y cada fondo quedará alineado al cruzar de pantalla.
 
-## Referencia de la alfa 1
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/windows-span.jpg" alt="Modo Expandir de Windows: el puente se quiebra en la unión"></td>
+    <td width="50%"><img src="docs/images/seamline-span.jpg" alt="Seamline: el puente continúa recto entre ambas pantallas"></td>
+  </tr>
+  <tr>
+    <td align="center">Windows «Expandir»</td>
+    <td align="center">Seamline</td>
+  </tr>
+</table>
 
+## Funciones
 
-Primer paso de la migración de la versión 2.8.0. La aplicación funciona en Windows x64 con .NET Framework 4.8 y el motor de imagen en Rust. Esta copia de desarrollo tiene su propia biblioteca, configuración, identificador de instancia y entrada opcional de inicio. La instalación anterior se conserva por separado.
+<p align="center">
+  <img src="docs/images/app-studio.jpg" alt="Estudio de Seamline: una imagen cruzando un monitor 2560×1440 y otro 3840×2160 a distinta altura">
+</p>
 
-## Probar sin cambiar el fondo
+- **Extendido o por pantalla.** Cruza una imagen entre todos tus monitores o elige una distinta para cada uno.
+- **Calibración que se recuerda.** Desnivel de altura y grosor de marco para que coincida con tu escritorio físico, además de brillo, saturación, temperatura y tono por pantalla para igualar ambos paneles.
+- **Mejora con IA local.** Amplía imágenes pequeñas para llenar pantallas grandes con cuatro modelos libres (Nomos8kSC por defecto). Corre en tu GPU con Vulkan, sin conexión, y al terminar abre un comparador antes/después.
+- **Biblioteca y rotación.** Favoritos, rotación por intervalo o por día y noche, e inicio con Windows en la bandeja del sistema.
+- **Exportar como PNG.** Guarda el resultado exacto sin modificar tu escritorio actual.
+- **12 fondos incluidos**, creados para lucir una unión continua.
+- **Siete idiomas:** Español, English, Português, Deutsch, Русский, 简体中文 e हिन्दी, elegidos en el instalador (o al abrir la versión portable por primera vez).
 
-Abre `dist\DuoFondos.exe` (versión C# anterior, conserva su nombre), añade una copia de una imagen desde **Subir imagen** y elige **Extendido**. Mueve el encuadre, edita el color y prueba **Guardar como**. El PNG extendido contiene el lienzo completo, incluido el marco. **Aplicar** y la automatización sí cambian el escritorio de Windows, compartido por ambas aplicaciones. Evita activar rotación en las dos a la vez.
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/app-calibrate.jpg" alt="Calibrar pantallas: altura, marco y color por monitor"></td>
+    <td width="50%"><img src="docs/images/enhance.jpg" alt="Ampliación estándar frente a la mejora con Nomos8kSC"></td>
+  </tr>
+  <tr>
+    <td align="center">Calibra cada pantalla una vez</td>
+    <td align="center">IA local: estándar vs. Nomos8kSC</td>
+  </tr>
+</table>
 
-Mantén `seamline_core.dll` junto al ejecutable. La edición básica funciona sin IA. La edición local con IA usa además `ncnn.dll` y `modelos`. Esos componentes quedan fuera de Git y del ZIP básico.
+### Fondos incluidos
 
-## Compilar
-
-En la raíz, desde PowerShell con Rust estable x64 y el compilador de .NET Framework 4.8. Se probó con rustc 1.100.1, destino x86_64-pc-windows-gnu. No se requieren crates externos. Si existe la instalación local en `.tools`, el script la selecciona para el proceso.
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File .\test.ps1
-```
-
-El primer comando compila la DLL y la interfaz en dist y ejecuta la autoprueba. Cierra la alfa antes de recompilar si está en uso. El segundo ejecuta formato, Clippy, pruebas de Rust y regresión con un escritorio simulado para los cuatro idiomas. Requiere rustfmt y clippy. La regresión utiliza IA real si los componentes opcionales están en dist.
-
-## Arquitectura
-
-- `src/lib.rs` calcula el encuadre en un espacio lógico común con coordenadas relativas al rectángulo envolvente. Cada pantalla se muestrea a su resolución nativa. Centrar usa el inverso de la mayor densidad como escala lógica.
-- `src/filter.rs` implementa interpolación bicúbica Catmull-Rom separable, antialias al reducir, caché de filas y un máximo de ocho hilos por render. Aplica los ajustes fotográficos y compone alfa sobre negro. La reducción extrema puede recalcular filas para acotar la memoria.
-- `src/ffi.rs` expone seamline_render_v1. El único código unsafe crea vistas temporales sobre los búferes bloqueados por `app/RustRenderer.cs`. La entrada es BGR24 o BGRA32 sin premultiplicar y la salida BGR24. Se requieren pasos de fila positivos y dimensiones hasta 65.536 por lado. Los errores de contrato se devuelven al anfitrión. No cambiar las estructuras de un solo lado.
-- `app/` contiene WinForms, lectura y escritura de archivos, calibración de color por monitor, biblioteca, COM, integración de Windows e IA. El zoom y desplazamiento del editor usan también una fórmula en C# para la interacción. El motor Rust se usa para miniaturas, vista previa, exportación, aplicación y recortes de calibración.
-- `tests/pixels.rs` cubre transparencia, relleno de filas, recortes, ajuste, centrado, zoom, color, antialias y parámetros inválidos. `app/tests/` conserva las comprobaciones de integración.
-
-## Resultados del 16 de diciembre de 2026
-
-Ryzen 7 7800X3D. Degradado BGR24 de 7680 × 4320 ya en memoria, salidas 2560 × 1440 y 3840 × 2160, 70 px de marco y 309 de desnivel. Procesos separados. Cada proceso descarta el primer tiempo y toma la mediana de los cinco siguientes. El pico es la memoria residente máxima del proceso. Se comprobaron dimensiones y muestras de color contra el degradado esperado.
-
-| Implementación | Mediana | Pico |
-|---|---:|---:|
-| 2.8.0 con lienzo intermedio | 752 ms | 261 MiB |
-| Control C# con recorte directo en GDI+ | 478 ms | 210 MiB |
-| Alfa con recorte directo en Rust | 29 ms | 151 MiB |
-
-```powershell
-.\bench\run.ps1 -Classic ..\duo-fondos
-.\bench\run.ps1 -Direct
-.\bench\run.ps1
-```
-
-El control directo sirve únicamente para este caso de Rellenar. El cambio combina algoritmo, interpolador y paralelismo. No se midió apertura de archivos, compresión, tiempo de IA o aplicación en Windows. Los filtros de GDI+ y Rust producen diferencias de píxel. Falta evaluación con fotografías, patrones finos, sesiones largas y otros equipos. No se aplicaron fondos físicos durante la prueba.
-
-Estado de la alfa local y básica por idioma (es, en, pt, hi) respectivamente, 175 y 142 comprobaciones satisfactorias. Ocho pruebas de Rust aprobadas. Las licencias de los modelos y del motor están revisadas (`LICENCIAS-TERCEROS.txt`). Seamline se distribuye bajo la [GPL-3.0](LICENSE).
-
+<img src="docs/images/wallpapers.jpg" alt="Los 12 fondos incluidos">
 
 ## Descargas
 
-Versión 3.0.0-alpha.7, para Windows 10 y 11 de 64 bits. Están todas en [Versiones](https://github.com/DanielAlejandro-Analytics/seamline/releases).
+Versión **3.0.0-alpha.7** para Windows 10 y 11 (64 bits). Es una vista previa temprana: puede haber asperezas y cualquier reporte de fallo ayuda mucho.
 
-| Paquete | Para qué | Tamaño |
+| Paquete | Ideal para | Tamaño |
 |---|---|---|
-| [Instalador · Seamline-3.0.0-alpha.7-Setup.exe](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.7/Seamline-3.0.0-alpha.7-Setup.exe) | Se instala para tu usuario, sin permisos de administrador. Crea un acceso en el menú Inicio y guarda la biblioteca en `Imágenes\Seamline`. | 104 MB |
-| [Portable · Seamline-3.0.0-alpha.7-portable.zip](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.7/Seamline-3.0.0-alpha.7-portable.zip) | Se descomprime y se usa. Las fotos, los ajustes y los modelos se quedan en su carpeta. | 111 MB |
+| [**Instalador** · Seamline-3.0.0-alpha.7-Setup.exe](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.7/Seamline-3.0.0-alpha.7-Setup.exe) | Se instala solo para tu usuario, sin permisos de administrador. Crea acceso en el menú Inicio y guarda tu biblioteca en `Imágenes\Seamline`. | 104 MB |
+| [**Portable** · Seamline-3.0.0-alpha.7-portable.zip](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.7/Seamline-3.0.0-alpha.7-portable.zip) | Descomprimir y usar. Imágenes, ajustes y modelos se quedan dentro de su carpeta. | 111 MB |
 
-Los dos traen el motor de IA, 4 modelos y el tutorial de la primera vez. Para comprobar que el archivo bajó entero, compáralo con [SHA256SUMS.txt](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.7/SHA256SUMS.txt) usando `Get-FileHash <archivo>`.
+Ambos incluyen el motor de IA y el recorrido inicial. Para comprobar una descarga, compárala con [SHA256SUMS.txt](https://github.com/DanielAlejandro-Analytics/seamline/releases/download/v3.0.0-alpha.7/SHA256SUMS.txt) usando `Get-FileHash <archivo>`.
 
-Para generarlos desde el código: `powershell -NoProfile -ExecutionPolicy Bypass -File .\package.ps1`. Con `-SinModelos`, salen sin la IA.
+## Preguntas frecuentes
+
+**¿Necesita cuenta o conexión a internet?**
+No. Seamline funciona sin conexión y no tiene cuentas, anuncios ni rastreo. La única conexión que hace es buscar actualizaciones: una vez al abrir y otra cada 24 h lee el pequeño archivo `latest.json` de los lanzamientos de este repositorio, sin enviar datos tuyos ni de tu PC. Puedes desactivarlo en Configuración → Buscar actualizaciones.
+
+**¿Cómo funcionan las actualizaciones?**
+La versión instalada se actualiza sola: cuando sale una versión nueva, Seamline te avisa, la descarga, verifica su firma y se reinicia. La versión portable solo te avisa que hay una nueva y abre la página de descargas; copia los archivos nuevos encima de tu carpeta y se conservan tus `Fondos` y `ajustes.json`.
+
+**¿Se suben mis fotos para mejorarlas con IA?**
+No. Los modelos corren en tu propio PC. Nada sale de tu equipo.
+
+**¿Puede dañar la configuración de mi escritorio?**
+Solo cambia el fondo a través de la API oficial de Windows. Si la aplicación falla a medias, restaura los fondos anteriores.
+
+**Mis monitores son iguales y están a la misma altura. ¿La necesito?**
+Si también comparten escala, el modo Expandir de Windows cumple bien. Seamline brilla cuando no coinciden, y aun así te da biblioteca, rotación y mejora con IA local.
+
+## Apoyar
+
+Seamline es gratis y seguirá siendo gratis. Si hace que tu escritorio se vea mejor, puedes [invitarle un café en Ko-fi](https://ko-fi.com/seamline). Dejar una estrella en el repositorio, compartirla con alguien que use dos pantallas o reportar un error ayuda igual.
+
+<details>
+<summary><b>Compilar desde el código</b></summary>
+<br>
+
+Windows x64, Rust con el toolchain `x86_64-pc-windows-gnu`, GCC UCRT64 y `windres`. Desde la raíz del repositorio en PowerShell:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build-tauri.ps1   # app en native-dist\
+. .\env.ps1
+$env:RC = "windres"
+cargo test --release --locked
+cargo test --release --locked --manifest-path desktop/Cargo.toml
+cargo clippy --release --locked --manifest-path desktop/Cargo.toml --all-targets -- -D warnings
+powershell -NoProfile -ExecutionPolicy Bypass -File .\package.ps1       # instalador y portable en paquetes\
+```
+
+`ui/` es la interfaz (HTML, CSS, JS), `desktop/` el cascarón Tauri 2 y `src/` el núcleo de renderizado en Rust. Guía para colaborar: [CONTRIBUTING.md](CONTRIBUTING.md) · Notas técnicas en español: [docs/desarrollo.md](docs/desarrollo.md).
+</details>
+
+## Créditos
+
+Construida junto a [Claude](https://claude.com/claude-code), la IA de Anthropic, coautora de la mayor parte del código.
+
+Modelos de IA: Nomos8kSC (CC BY 4.0), Real-ESRGAN x4plus, digital-art y upscayl-lite (BSD-3), ejecutados con [ncnn](https://github.com/Tencent/ncnn). Avisos completos en [LICENCIAS-TERCEROS.txt](LICENCIAS-TERCEROS.txt). Seamline es software libre bajo [GNU GPL v3](LICENSE): úsala, estúdiala, modifícala y compártela, siempre que lo que compartas siga siendo libre.

@@ -1,0 +1,26 @@
+name: Feature request
+description: Suggest an improvement that fits Seamline's offline desktop scope
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the multi-monitor or wallpaper workflow issue you run into
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: How should it work inside Seamline?
+    validations:
+      required: true
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope check
+      options:
+        - label: This works offline without requiring user accounts, telemetry, or non-commercial AI weights
+          required: true

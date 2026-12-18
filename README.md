@@ -29,6 +29,7 @@
   <a href="#download">Download</a> ·
   <a href="#faq">FAQ</a> ·
   <a href="#support">Support</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a> ·
   <a href="README.es.md">Español</a>
 </p>
 
@@ -129,7 +130,7 @@ cargo clippy --release --locked --manifest-path desktop/Cargo.toml --all-targets
 powershell -NoProfile -ExecutionPolicy Bypass -File .\package.ps1       # installer and portable in paquetes\
 ```
 
-`ui/` is the interface (HTML, CSS, JS), `desktop/` the Tauri 2 shell, `src/` the Rust rendering core. Developer notes in Spanish: [README.es.md](README.es.md).
+`ui/` is the interface (HTML, CSS, JS), `desktop/` the Tauri 2 shell, `src/` the Rust rendering core. Contributing guide: [CONTRIBUTING.md](CONTRIBUTING.md) · Developer notes (Spanish): [docs/desarrollo.md](docs/desarrollo.md).
 </details>
 
 ## Credits

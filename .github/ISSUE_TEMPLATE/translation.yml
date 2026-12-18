@@ -1,0 +1,37 @@
+name: New translation or language fix
+description: Add a new language to Seamline or fix existing translations
+title: "[Translation]: "
+labels: ["translation", "good first issue"]
+body:
+  - type: input
+    id: language
+    attributes:
+      label: Language and ISO code
+      placeholder: "French (fr) / Japanese (ja)"
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Contribution type
+      options:
+        - New language
+        - Improve or fix an existing translation
+    validations:
+      required: true
+  - type: dropdown
+    id: pr_plan
+    attributes:
+      label: Do you plan to open a Pull Request?
+      options:
+        - Yes, I will edit ui/lang.js and open a PR
+        - No, I am reporting typos or missing phrases here
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Details or UI overflow notes
+      description: Mention any clipped labels, dialog overflow, or installer language notes
+    validations:
+      required: false
