@@ -1,5 +1,5 @@
-//! Inicio con Windows: clave en Run (GitHub) o `StartupTask` en MSIX (Microsoft Store).
-//! En Run usa un nombre distinto de la 2.8 («DuoFondos») y de las alfas («DuoFondosTauri»).
+//! Inicio con Windows: clave «Seamline» en Run (GitHub) o `StartupTask` en MSIX (Microsoft Store).
+//! Mantiene la tarea y el valor de registro propios de Seamline.
 use super::{Res, err};
 
 #[cfg(not(feature = "store"))]

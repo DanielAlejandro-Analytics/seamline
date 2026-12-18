@@ -361,7 +361,7 @@ async fn paint(screens: Vec<Monitor>, job: Job, index: usize, width: u32) -> Res
     render::data_url(&rgb)
 }
 fn png(out: &Path, img: &image::RgbImage) -> Res<()> {
-    let temp = out.with_file_name(format!("duo-{}.tmp", time()));
+    let temp = out.with_file_name(format!("seamline-{}.tmp", time()));
     let file = fs::File::create_new(&temp).map_err(err)?;
     let result = (|| {
         let mut writer = std::io::BufWriter::new(file);
@@ -388,7 +388,11 @@ async fn export(screens: Vec<Monitor>, job: Job) -> Res<Option<String>> {
     let name = format!(
         "{} - {}.png",
         path.file_stem().unwrap().to_string_lossy(),
-        if job.target < 0 { "Extendido" } else { "Duo" }
+        if job.target < 0 {
+            "Extendido"
+        } else {
+            "Seamline"
+        }
     );
     let Some(mut out) = rfd::FileDialog::new()
         .set_file_name(name)
@@ -429,9 +433,9 @@ async fn apply(screens: Vec<Monitor>, job: Job) -> Res<()> {
             continue;
         }
         let img = render::frame(&src, &actual, &job, Some(i), None)?;
-        let path = folder.join(format!("duo-{}-{i}.png", time()));
+        let path = folder.join(format!("seamline-{}-{i}.png", time()));
         png(&path, &img)?;
-        let cached = folder.join(format!("duo-{}.png", fingerprint(&path)?));
+        let cached = folder.join(format!("seamline-{}.png", fingerprint(&path)?));
         if cached.exists() {
             fs::remove_file(path).map_err(err)?;
         } else {

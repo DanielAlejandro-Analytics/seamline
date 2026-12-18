@@ -96,8 +96,11 @@ fn current(d: &IDesktopWallpaper, m: &Monitor) -> Res<PathBuf> {
 fn matches_cache(folder: &Path, p: &Path) -> bool {
     p.parent() == Some(folder)
         && p.symlink_metadata().is_ok_and(|m| m.is_file())
-        && p.file_name().is_some_and(|n| n.len() == 72)
-        && fingerprint(p).is_ok_and(|hash| p == folder.join(format!("duo-{hash}.png")))
+        && p.file_name().is_some_and(|n| matches!(n.len(), 72 | 77))
+        && fingerprint(p).is_ok_and(|hash| {
+            p == folder.join(format!("seamline-{hash}.png"))
+                || p == folder.join(format!("duo-{hash}.png"))
+        })
 }
 fn set(d: &IDesktopWallpaper, m: &Monitor, p: &Path) -> Res<()> {
     unsafe {
@@ -175,16 +178,22 @@ mod tests {
     }
     #[test]
     fn cache_integrity() {
-        let f = std::env::temp_dir().join(format!("duo-cache-{}", crate::time()));
+        let f = std::env::temp_dir().join(format!("seamline-cache-{}", crate::time()));
         std::fs::create_dir(&f).unwrap();
         let tmp = f.join("tmp");
         std::fs::write(&tmp, b"one").unwrap();
-        let p = f.join(format!("duo-{}.png", fingerprint(&tmp).unwrap()));
-        std::fs::rename(tmp, &p).unwrap();
+        let hash = fingerprint(&tmp).unwrap();
+        let p = f.join(format!("seamline-{hash}.png"));
+        std::fs::rename(&tmp, &p).unwrap();
         assert!(matches_cache(&f, &p));
         std::fs::write(&p, b"two").unwrap();
         assert!(!matches_cache(&f, &p));
-        std::fs::remove_file(p).unwrap();
+        std::fs::remove_file(&p).unwrap();
+
+        let legacy = f.join(format!("duo-{hash}.png"));
+        std::fs::write(&legacy, b"one").unwrap();
+        assert!(matches_cache(&f, &legacy));
+        std::fs::remove_file(legacy).unwrap();
         std::fs::remove_dir(f).unwrap();
     }
 }
