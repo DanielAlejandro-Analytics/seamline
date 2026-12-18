@@ -16,6 +16,9 @@
     ExecWait '"$R3\uninstall.exe" /S _?=$R3'
     Delete "$R3\uninstall.exe"
     RMDir "$R3"
+    ; El desinstalador de Seamline deja esta clave cuando no tenía entrada de desinstalación.
+    DeleteRegKey HKCU "Software\Seamline\Seamline"
+    DeleteRegKey /ifempty HKCU "Software\Seamline"
   ${EndIf}
   ${If} $R2 != ""
     DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Seamline"
