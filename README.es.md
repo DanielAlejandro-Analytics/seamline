@@ -11,7 +11,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white" alt="Windows 10 y 11">
-  <img src="https://img.shields.io/badge/versión-3.0.0--alpha.8-F28C1B" alt="Versión 3.0.0-alpha.8">
+  <img src="https://img.shields.io/badge/versión-3.0.0--alpha.9-F28C1B" alt="Versión 3.0.0-alpha.9">
   <img src="https://img.shields.io/badge/precio-gratis-2ea043" alt="Gratis">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-GPL--3.0-blue" alt="Licencia GPL-3.0"></a>
   <img src="https://img.shields.io/badge/IA-corre%20en%20tu%20PC-8957e5" alt="IA local">
@@ -85,14 +85,14 @@ Wallpaper Align ubica la imagen en **espacio físico real**. Indícale una sola 
 
 ## Descargas
 
-Versión **3.0.0-alpha.8** para Windows 10 y 11 (64 bits). Es una vista previa temprana: puede haber asperezas y cualquier reporte de fallo ayuda mucho.
+Versión **3.0.0-alpha.9** para Windows 10 y 11 (64 bits). Es una vista previa temprana: puede haber asperezas y cualquier reporte de fallo ayuda mucho.
 
 | Paquete | Ideal para | Tamaño |
 |---|---|---|
-| [**Instalador** · Seamline-3.0.0-alpha.8-Setup.exe](https://github.com/kerfworks/wallpaper-align/releases/download/v3.0.0-alpha.8/Seamline-3.0.0-alpha.8-Setup.exe) | Se instala solo para tu usuario, sin permisos de administrador. Crea acceso en el menú Inicio y guarda tu biblioteca en `Imágenes\Wallpaper Align`. | 104 MB |
-| [**Portable** · Seamline-3.0.0-alpha.8-portable.zip](https://github.com/kerfworks/wallpaper-align/releases/download/v3.0.0-alpha.8/Seamline-3.0.0-alpha.8-portable.zip) | Descomprimir y usar. Imágenes, ajustes y modelos se quedan dentro de su carpeta. | 111 MB |
+| [**Instalador** · WallpaperAlign-3.0.0-alpha.9-Setup.exe](https://github.com/kerfworks/wallpaper-align/releases/download/v3.0.0-alpha.9/WallpaperAlign-3.0.0-alpha.9-Setup.exe) | Se instala solo para tu usuario, sin permisos de administrador. Crea acceso en el menú Inicio y guarda tu biblioteca en `Imágenes\Wallpaper Align`. | 104 MB |
+| [**Portable** · WallpaperAlign-3.0.0-alpha.9-portable.zip](https://github.com/kerfworks/wallpaper-align/releases/download/v3.0.0-alpha.9/WallpaperAlign-3.0.0-alpha.9-portable.zip) | Descomprimir y usar. Imágenes, ajustes y modelos se quedan dentro de su carpeta. | 111 MB |
 
-Ambos incluyen el motor de IA y el recorrido inicial. Para comprobar una descarga, compárala con [SHA256SUMS.txt](https://github.com/kerfworks/wallpaper-align/releases/download/v3.0.0-alpha.8/SHA256SUMS.txt) usando `Get-FileHash <archivo>`.
+Ambos incluyen el motor de IA y el recorrido inicial. Para comprobar una descarga, compárala con [SHA256SUMS.txt](https://github.com/kerfworks/wallpaper-align/releases/download/v3.0.0-alpha.9/SHA256SUMS.txt) usando `Get-FileHash <archivo>`.
 
 ## Preguntas frecuentes
 
