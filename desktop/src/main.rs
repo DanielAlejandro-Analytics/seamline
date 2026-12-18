@@ -16,7 +16,7 @@ type Res<T> = Result<T, String>;
 fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
-/// Carpeta del programa: el .exe, `ncnn.dll` y los modelos que vengan con Ã©l.
+/// Carpeta del programa: el .exe, `ncnn.dll` y los modelos que vengan con él.
 fn root() -> PathBuf {
     std::env::current_exe()
         .unwrap()
@@ -30,7 +30,7 @@ fn portable() -> bool {
 }
 /// Datos del usuario. Instalada: `%LOCALAPPDATA%\dev.seamline.desktop` (el identificador de
 /// `tauri.conf.json`), porque el programa se instala en `%LOCALAPPDATA%\Seamline` y su
-/// desinstalador borra esa carpeta; la casilla Â«borrar datosÂ» del desinstalador borra esta.
+/// desinstalador borra esa carpeta; la casilla «borrar datos» del desinstalador borra esta.
 fn data() -> PathBuf {
     static DATA: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
     DATA.get_or_init(|| {
@@ -44,7 +44,7 @@ fn data() -> PathBuf {
     })
     .clone()
 }
-/// Biblioteca. Instalada: `ImÃ¡genes\Seamline`, a la vista del usuario y fuera del desinstalador.
+/// Biblioteca. Instalada: `Imágenes\Seamline`, a la vista del usuario y fuera del desinstalador.
 fn library() -> PathBuf {
     static LIB: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
     LIB.get_or_init(|| {
@@ -67,7 +67,7 @@ fn library() -> PathBuf {
     })
     .clone()
 }
-/// Orden de los fondos incluidos en la biblioteca; los demÃ¡s van despuÃ©s.
+/// Orden de los fondos incluidos en la biblioteca; los demás van después.
 const SAMPLES: [&str; 12] = [
     "Ocaso.jpg",
     "Boreal.jpg",
@@ -100,7 +100,7 @@ fn dir(name: &str) -> Res<PathBuf> {
     fs::create_dir_all(&path).map_err(err)?;
     Ok(path)
 }
-/// Mueve `from` a `to`. Si estÃ¡n en discos distintos (ImÃ¡genes en D: u OneDrive), copia a un
+/// Mueve `from` a `to`. Si están en discos distintos (Imágenes en D: u OneDrive), copia a un
 /// temporal junto a `to` y lo renombra, para que la biblioteca nunca vea un archivo a medias.
 fn publish(from: &Path, to: &Path) -> Res<()> {
     if fs::rename(from, to).is_ok() {
@@ -167,14 +167,14 @@ fn valid(name: &str) -> bool {
             "jpg" | "jpeg" | "png" | "bmp" | "webp"
         )
 }
-/// Nombre reservado para la imagen de diagnÃ³stico: Windows no admite Â«:Â» en un nombre de archivo.
+/// Nombre reservado para la imagen de diagnóstico: Windows no admite «:» en un nombre de archivo.
 const TEST: &str = ":prueba";
 fn source(name: &str) -> Res<PathBuf> {
     if name == TEST {
         return test_pattern();
     }
     if !valid(name) {
-        return Err("Archivo invÃ¡lido".into());
+        return Err("Archivo inválido".into());
     }
     let p = dir("Fondos")?.join(name);
     if !p.symlink_metadata().map_err(err)?.is_file() {
@@ -224,9 +224,9 @@ async fn pick() -> Res<Vec<String>> {
         let name = path
             .file_name()
             .and_then(|s| s.to_str())
-            .ok_or("Nombre invÃ¡lido")?;
+            .ok_or("Nombre inválido")?;
         if !valid(name) {
-            return Err("Formato invÃ¡lido".into());
+            return Err("Formato inválido".into());
         }
         render::preview(&path, 64)?;
         let mut to = dir("Fondos")?.join(name);
@@ -251,12 +251,12 @@ async fn pick() -> Res<Vec<String>> {
 #[tauri::command]
 fn archive(file: String) -> Res<()> {
     if file == TEST {
-        return Err("Archivo invÃ¡lido".into());
+        return Err("Archivo inválido".into());
     }
     let p = source(&file)?;
     fs::rename(p, dir("Archivadas")?.join(format!("{}-{file}", time()))).map_err(err)
 }
-/// EnvÃ­a la foto a la papelera de Windows, de donde se puede recuperar.
+/// Envía la foto a la papelera de Windows, de donde se puede recuperar.
 #[tauri::command]
 fn trash(file: String) -> Res<()> {
     use std::os::windows::ffi::OsStrExt;
@@ -265,7 +265,7 @@ fn trash(file: String) -> Res<()> {
         SHFileOperationW,
     };
     if file == TEST {
-        return Err("Archivo invÃ¡lido".into());
+        return Err("Archivo inválido".into());
     }
     let p = source(&file)?;
     // pFrom es una lista terminada en doble nulo.
@@ -282,8 +282,8 @@ fn trash(file: String) -> Res<()> {
     }
     Ok(())
 }
-/// Diagonales para alinear las pantallas, escala de grises y espectro para comparar brillo, saturaciÃ³n y color.
-/// Se genera una vez en Recursos; cambia el nÃºmero del nombre si cambia el dibujo.
+/// Diagonales para alinear las pantallas, escala de grises y espectro para comparar brillo, saturación y color.
+/// Se genera una vez en Recursos; cambia el número del nombre si cambia el dibujo.
 fn test_pattern() -> Res<PathBuf> {
     let p = dir("Recursos")?.join("prueba-1.png");
     if !p.is_file() {
@@ -305,7 +305,7 @@ fn pattern(w: u32, h: u32) -> image::RgbImage {
         let v = y as f32 / h as f32;
         let u = x as f32 / w as f32;
         if (0.10..0.20).contains(&v) {
-            // 16 pasos de gris: con buen brillo se distinguen todos, tambiÃ©n los dos mÃ¡s oscuros.
+            // 16 pasos de gris: con buen brillo se distinguen todos, también los dos más oscuros.
             let g = ((u * 16.0).floor().min(15.0) * 17.0) as u8;
             return image::Rgb([g; 3]);
         }
@@ -342,7 +342,7 @@ fn hue(deg: f32) -> [u8; 3] {
 async fn thumb(file: String, width: u32) -> Res<(String, u32, u32)> {
     render::preview(&source(&file)?, width)
 }
-/// PÃ­xeles que necesita la foto para cubrir el destino sin ampliarse: Mejorar elige la escala con esto.
+/// Píxeles que necesita la foto para cubrir el destino sin ampliarse: Mejorar elige la escala con esto.
 #[tauri::command]
 fn canvas(screens: Vec<Monitor>, job: Job) -> Res<(i32, i32)> {
     render::canvas(&screens, &job)
@@ -411,13 +411,13 @@ async fn export(screens: Vec<Monitor>, job: Job) -> Res<Option<String>> {
     }
     let img = render::frame(&path, &screens, &job, None, None)?;
     png(&out, &img)?;
-    Ok(Some(format!("{} Ã— {}", img.width(), img.height())))
+    Ok(Some(format!("{} × {}", img.width(), img.height())))
 }
 #[tauri::command]
 async fn apply(screens: Vec<Monitor>, job: Job) -> Res<()> {
     let actual = monitors()?;
     if actual != screens {
-        return Err("CambiÃ³ la disposiciÃ³n de las pantallas. Vuelve a abrir Seamline.".into());
+        return Err("Cambió la disposición de las pantallas. Vuelve a abrir Seamline.".into());
     }
     let src = source(&job.file)?;
     let mut entries = vec![];
@@ -454,7 +454,7 @@ fn progress(cancel: bool) -> i32 {
     }
     PROGRESS.load(SeqCst)
 }
-/// Ãšltima lÃ­nea de stderr que no sea la lista de GPUs que imprime ncnn (Â«[0 NVIDIAâ€¦]Â»).
+/// Última línea de stderr que no sea la lista de GPUs que imprime ncnn («[0 NVIDIA…]»).
 fn last_error(text: &str) -> Option<String> {
     text.lines()
         .map(str::trim)
@@ -466,7 +466,7 @@ fn upscale(file: String, model: String, cpu: bool, factor: f64) -> Res<String> {
         return Err("La imagen de prueba no se mejora".into());
     }
     if !MODELS.contains(&model.as_str()) || !(factor > 1.0 && factor <= 4.0) {
-        return Err("Modelo o escala invÃ¡lidos".into());
+        return Err("Modelo o escala inválidos".into());
     }
     PROGRESS
         .compare_exchange(-1, 0, SeqCst, SeqCst)
@@ -475,7 +475,7 @@ fn upscale(file: String, model: String, cpu: bool, factor: f64) -> Res<String> {
     CANCEL.store(false, SeqCst);
     let src = source(&file)?;
     let (w, h) = render::size(&src)?;
-    // Los bloques se arman al entero superior antes de reducir: ese es el tamaÃ±o que ocupa memoria.
+    // Los bloques se arman al entero superior antes de reducir: ese es el tamaño que ocupa memoria.
     let whole = factor.ceil() as u64;
     if w as u64 * h as u64 > 144_000_000 / (whole * whole) {
         return Err("La salida supera 144 MP.".into());
@@ -634,7 +634,7 @@ async fn model_import() -> Res<Option<String>> {
 #[tauri::command]
 async fn model_test(model: String, cpu: bool) -> Res<String> {
     if !MODELS.contains(&model.as_str()) {
-        return Err("Modelo invÃ¡lido".into());
+        return Err("Modelo inválido".into());
     }
     tauri::async_runtime::spawn_blocking(move || {
         let out = Command::new(std::env::current_exe().map_err(err)?)
@@ -681,19 +681,19 @@ fn open_link(url: String) -> Res<()> {
         .map(drop)
         .map_err(err)
 }
-/// Lee latest.json de la Ãºltima versiÃ³n en GitHub; la firma se comprueba con la clave pÃºblica de tauri.conf.json.
+/// Lee latest.json de la última versión en GitHub; la firma se comprueba con la clave pública de tauri.conf.json.
 #[tauri::command]
 async fn check_update(app: tauri::AppHandle) -> Res<Option<Value>> {
     use tauri_plugin_updater::UpdaterExt;
     let update = app.updater().map_err(err)?.check().await.map_err(err)?;
     Ok(update.map(|u| json!({"version":u.version,"notes":u.body,"portable":portable()})))
 }
-/// Solo la versiÃ³n instalada: la portable no tiene instalador que reemplazar y abre la pÃ¡gina de descarga.
+/// Solo la versión instalada: la portable no tiene instalador que reemplazar y abre la página de descarga.
 #[tauri::command]
 async fn install_update(app: tauri::AppHandle) -> Res<()> {
     use tauri_plugin_updater::UpdaterExt;
     if portable() {
-        return Err("La versiÃ³n portable se actualiza descargÃ¡ndola de nuevo".into());
+        return Err("La versión portable se actualiza descargándola de nuevo".into());
     }
     let Some(update) = app.updater().map_err(err)?.check().await.map_err(err)? else {
         return Ok(());
@@ -720,7 +720,7 @@ fn restore(app: &tauri::AppHandle) {
     }
 }
 fn main() {
-    // El proceso hijo de IA no debe pasar por la instancia Ãºnica ni abrir ventana.
+    // El proceso hijo de IA no debe pasar por la instancia única ni abrir ventana.
     let args: Vec<String> = std::env::args().collect();
     match args.get(1).map(String::as_str) {
         Some("--ai") => std::process::exit(ai::child(&args[2..])),
@@ -803,6 +803,10 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::allowed;
+    use serde_json::Value;
+    use std::collections::BTreeSet;
+    use std::path::Path;
+
     #[test]
     fn links_are_limited() {
         assert!(allowed("https://ko-fi.com/seamline"));
@@ -815,5 +819,71 @@ mod tests {
         assert!(!allowed("http://ko-fi.com/seamline"));
         assert!(!allowed("https://ko-fi.com/a\" & calc"));
         assert!(!allowed("file:///C:/Windows/System32/calc.exe"));
+    }
+
+    #[test]
+    fn translations_are_in_sync() {
+        let ui_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../ui");
+        let lang_js = std::fs::read_to_string(ui_dir.join("lang.js")).expect("read ui/lang.js");
+        let start = lang_js.find('{').expect("translations object start");
+        let end = lang_js.rfind('}').expect("translations object end");
+        let parsed: Value =
+            serde_json::from_str(&lang_js[start..=end]).expect("valid JSON in ui/lang.js");
+        let langs = parsed.as_object().expect("top-level object");
+
+        let es = langs
+            .get("es")
+            .and_then(Value::as_object)
+            .expect("es translations");
+        assert!(!es.is_empty(), "es translations must not be empty");
+        assert!(
+            langs
+                .get("en")
+                .and_then(Value::as_object)
+                .is_some_and(|m| !m.is_empty()),
+            "en translations must exist and not be empty"
+        );
+
+        let expected: BTreeSet<&str> = es.keys().map(String::as_str).collect();
+        for (code, entries) in langs {
+            let map = entries
+                .as_object()
+                .unwrap_or_else(|| panic!("language {code} must be an object"));
+            let actual: BTreeSet<&str> = map.keys().map(String::as_str).collect();
+            let missing: Vec<_> = expected.difference(&actual).copied().collect();
+            let extra: Vec<_> = actual.difference(&expected).copied().collect();
+            assert!(
+                missing.is_empty() && extra.is_empty(),
+                "language {code} out of sync with es (missing: {missing:?}, extra: {extra:?})"
+            );
+            for (k, v) in map {
+                let text = v
+                    .as_str()
+                    .unwrap_or_else(|| panic!("{code}.{k} must be a string"));
+                assert!(!text.trim().is_empty(), "{code}.{k} must not be empty");
+            }
+        }
+
+        let app_js = std::fs::read_to_string(ui_dir.join("app.js")).expect("read ui/app.js");
+        let line = app_js
+            .lines()
+            .find(|l| l.starts_with("const languageNames="))
+            .expect("languageNames declaration in ui/app.js");
+        let mut app_codes = BTreeSet::new();
+        let mut rest = line;
+        while let Some(pos) = rest.find("['") {
+            let after = &rest[pos + 2..];
+            if let Some(end_code) = after.find('\'') {
+                app_codes.insert(&after[..end_code]);
+                rest = &after[end_code + 1..];
+            } else {
+                break;
+            }
+        }
+        let lang_codes: BTreeSet<&str> = langs.keys().map(String::as_str).collect();
+        assert_eq!(
+            app_codes, lang_codes,
+            "ui/app.js languageNames codes must match ui/lang.js keys"
+        );
     }
 }

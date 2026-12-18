@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  translations:
+    name: Check ui/lang.js parity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify ui/lang.js keys and ui/app.js languageNames match
+        run: |
+          python - <<'PY'
+          import json, re
+
+          lang_txt = open("ui/lang.js", encoding="utf-8").read()
+          m = re.search(r"const\s+translations\s*=\s*(\{.*\});", lang_txt, re.S)
+          assert m, "Could not find translations object in ui/lang.js"
+          langs = json.loads(m.group(1))
+          assert "es" in langs and "en" in langs
+
+          expected = set(langs["es"].keys())
+          for code, entries in langs.items():
+              keys = set(entries.keys())
+              missing = sorted(expected - keys)
+              extra = sorted(keys - expected)
+              assert not missing and not extra, f"{code}: missing={missing}, extra={extra}"
+              empty = [k for k, v in entries.items() if not isinstance(v, str) or not v.strip()]
+              assert not empty, f"{code}: empty keys={empty}"
+
+          app_txt = open("ui/app.js", encoding="utf-8").read()
+          line = next(l for l in app_txt.splitlines() if l.startswith("const languageNames="))
+          app_codes = set(re.findall(r"\['([^']+)'", line))
+          assert app_codes == set(langs.keys()), f"app.js={app_codes} != lang.js={set(langs.keys())}"
+          print(f"OK: {len(langs)} languages in sync ({len(expected)} keys each).")
+          PY
+
+  rust:
+    name: Rust fmt, clippy and tests (Windows GNU)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable-x86_64-pc-windows-gnu
+          components: rustfmt, clippy
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: false
+          install: mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-binutils
+      - uses: Swatinem/rust-cache@v2
+      - name: Run Rust checks and tests
+        shell: pwsh
+        run: |
+          $env:PATH = "C:\msys64\ucrt64\bin;$env:PATH"
+          $env:RC = "windres"
+          .\test.ps1
