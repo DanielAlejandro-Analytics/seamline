@@ -417,10 +417,10 @@ mod tests {
     }
 
     /// Como la autoprueba de la 2.8: rojo y azul conservan su color y no aparecen uniones.
-    /// Solo corre si la copia local `tauri-dist` tiene el motor y el modelo ligero.
+    /// Solo corre si la carpeta local `recursos` tiene el motor y el modelo ligero.
     #[test]
     fn engine_tiles() {
-        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../tauri-dist");
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../recursos");
         if !folder.join("ncnn.dll").is_file()
             || !folder.join("modelos/upscayl-lite-4x.bin").is_file()
         {

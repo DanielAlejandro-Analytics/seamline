@@ -1,7 +1,7 @@
 ﻿# Genera en paquetes\ la versión portable (.zip) y el instalador (Setup.exe).
 # -SinModelos deja fuera los modelos de IA.
 # Solo van modelos con licencia que permite redistribuir con donaciones (ver LICENCIAS-TERCEROS.txt);
-# Remacri y UltraSharp (CC BY-NC-SA) ya no están en el catálogo; si siguen en tauri-dist, no se copian.
+# Remacri y UltraSharp (CC BY-NC-SA) ya no están en el catálogo; si aparecen en recursos, no se copian.
 # -Notas: texto que ve el usuario en el aviso de actualización (va en latest.json).
 param([switch]$SinModelos,[string]$Notas='',[string]$KeyPath=$env:WALLPAPER_ALIGN_UPDATER_KEY)
 $ErrorActionPreference='Stop'
@@ -16,11 +16,11 @@ try {
     $extra='desktop\paquete'
     if(Test-Path $extra){Remove-Item $extra -Recurse -Force}
     New-Item -ItemType Directory "$extra\modelos" -Force|Out-Null
-    Copy-Item tauri-dist\ncnn.dll,LICENCIAS-TERCEROS.txt $extra
+    Copy-Item recursos\ncnn.dll,LICENCIAS-TERCEROS.txt $extra
     # Fondos incluidos: la app los copia a la biblioteca la primera vez que la crea.
     Copy-Item samples $extra\Ejemplos -Recurse
     if(!$SinModelos){
-        foreach($m in 'nomos8ksc-4x','realesrgan-4x','digital-art-4x','upscayl-lite-4x'){Copy-Item "tauri-dist\modelos\$m.param","tauri-dist\modelos\$m.bin" "$extra\modelos"}
+        foreach($m in 'nomos8ksc-4x','realesrgan-4x','digital-art-4x','upscayl-lite-4x'){Copy-Item "recursos\modelos\$m.param","recursos\modelos\$m.bin" "$extra\modelos"}
     }
 
     # El instalador compila el .exe en release; el WebView2Loader sale de esa compilación.
@@ -32,7 +32,7 @@ try {
 
     Push-Location desktop
     # Firma del actualizador: la clave privada vive fuera del repo. Sin ella no hay actualizaciones.
-    $key=if($KeyPath){$KeyPath}else{Join-Path (Split-Path $PSScriptRoot -Parent) 'claves-seamline\updater.key'}
+    $key=if($KeyPath){$KeyPath}else{Join-Path (Split-Path $PSScriptRoot -Parent) 'claves-wallpaper-align\updater.key'}
     if(!(Test-Path $key)){throw 'Falta la clave del actualizador. Pasa -KeyPath o define WALLPAPER_ALIGN_UPDATER_KEY.'}
     $env:TAURI_SIGNING_PRIVATE_KEY=Get-Content $key -Raw;$env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD=''
     try { cargo tauri build --config tauri.bundle.json; if($LASTEXITCODE){throw 'Instalador fallido'} } finally { Pop-Location }

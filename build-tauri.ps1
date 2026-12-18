@@ -18,9 +18,9 @@ try {
         New-Item -ItemType Directory "$out\Fondos" | Out-Null
         Copy-Item samples\*.jpg "$out\Fondos"
     }
-    # Motor y modelos privados: se copian de la alfa 2 local si existen; nunca van a Git ni al paquete básico.
+    # Motor y modelos privados: se copian de la carpeta local recursos si existen; nunca van a Git ni al paquete básico.
     foreach($item in 'ncnn.dll','modelos'){
-        if((Test-Path "$PSScriptRoot\tauri-dist\$item") -and !(Test-Path "$out\$item")){Copy-Item -Recurse "$PSScriptRoot\tauri-dist\$item" $out}
+        if((Test-Path "$PSScriptRoot\recursos\$item") -and !(Test-Path "$out\$item")){Copy-Item -Recurse "$PSScriptRoot\recursos\$item" $out}
     }
     # La carpeta de desarrollo es portable: sus datos se quedan aquí (ver data() en main.rs).
     if(!(Test-Path "$out\portable.txt")){Set-Content "$out\portable.txt" 'Wallpaper Align portable: los datos se guardan en esta carpeta.' -Encoding utf8}

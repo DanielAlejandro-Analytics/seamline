@@ -7,7 +7,7 @@ param(
     [string]$Publisher = 'CN=WallpaperAlignTest',
     [string]$PublisherDisplayName = 'Wallpaper Align',
     [string]$SdkBinDir = $env:WALLPAPER_ALIGN_SDK_BIN,
-    [string]$TauriDistDir = $env:WALLPAPER_ALIGN_TAURI_DIST,
+    [string]$RecursosDir = $env:WALLPAPER_ALIGN_RECURSOS,
     [switch]$SinModelos,
     [switch]$SelfSign
 )
@@ -22,11 +22,11 @@ if (Get-Command windres -ErrorAction SilentlyContinue) {
     $env:RC = 'windres'
 }
 
-if (-not $TauriDistDir) {
-    $TauriDistDir = Join-Path $PSScriptRoot 'tauri-dist'
+if (-not $RecursosDir) {
+    $RecursosDir = Join-Path $PSScriptRoot 'recursos'
 }
-if (-not (Test-Path (Join-Path $TauriDistDir 'ncnn.dll'))) {
-    throw "Falta ncnn.dll en '$TauriDistDir'. Define -TauriDistDir o WALLPAPER_ALIGN_TAURI_DIST."
+if (-not (Test-Path (Join-Path $RecursosDir 'ncnn.dll'))) {
+    throw "Falta ncnn.dll en '$RecursosDir'. Define -RecursosDir o WALLPAPER_ALIGN_RECURSOS."
 }
 
 function Find-SdkTool([string]$Name, [string]$PreferredDir) {
@@ -74,13 +74,13 @@ try {
 
     Copy-Item $exe (Join-Path $layout 'WallpaperAlign.exe') -Force
     Copy-Item $loader.FullName $layout -Force
-    Copy-Item (Join-Path $TauriDistDir 'ncnn.dll') $layout -Force
+    Copy-Item (Join-Path $RecursosDir 'ncnn.dll') $layout -Force
     Copy-Item (Join-Path $PSScriptRoot 'LICENCIAS-TERCEROS.txt') $layout -Force
     Copy-Item (Join-Path $PSScriptRoot 'samples') (Join-Path $layout 'Ejemplos') -Recurse
 
     if (-not $SinModelos) {
         foreach ($m in 'nomos8ksc-4x', 'realesrgan-4x', 'digital-art-4x', 'upscayl-lite-4x') {
-            Copy-Item (Join-Path $TauriDistDir "modelos\$m.param"), (Join-Path $TauriDistDir "modelos\$m.bin") "$layout\modelos"
+            Copy-Item (Join-Path $RecursosDir "modelos\$m.param"), (Join-Path $RecursosDir "modelos\$m.bin") "$layout\modelos"
         }
     }
 

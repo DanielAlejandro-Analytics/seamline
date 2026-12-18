@@ -17,6 +17,7 @@
 /desktop/target/
 /desktop/gen/
 /tauri-dist/
+/recursos/
 
 /native-dist/
 /paquetes/

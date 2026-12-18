@@ -7,11 +7,15 @@
   ReadRegStr $R3 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Seamline" "InstallLocation"
   ${If} $R3 != ""
     StrCpy $R3 $R3 -1 1 ; InstallLocation viene entre comillas
-    ${If} ${FileExists} "$R3\uninstall.exe"
-      ExecWait '"$R3\uninstall.exe" /S _?=$R3'
-      Delete "$R3\uninstall.exe"
-      RMDir "$R3"
-    ${EndIf}
+  ${Else}
+    ; Hay instalaciones sin la entrada de desinstalación: Tauri también guarda la carpeta aquí.
+    ReadRegStr $R3 HKCU "Software\Seamline\Seamline" ""
+  ${EndIf}
+  ${If} $R3 != ""
+  ${AndIf} ${FileExists} "$R3\uninstall.exe"
+    ExecWait '"$R3\uninstall.exe" /S _?=$R3'
+    Delete "$R3\uninstall.exe"
+    RMDir "$R3"
   ${EndIf}
   ${If} $R2 != ""
     DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Seamline"
