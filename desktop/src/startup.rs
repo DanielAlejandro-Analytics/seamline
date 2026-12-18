@@ -1,6 +1,8 @@
-//! Inicio con Windows: valor propio en Run del usuario actual, con `--bandeja`.
-//! Usa un nombre distinto de la 2.8 («DuoFondos») y de las alfas («DuoFondosTauri»).
+//! Inicio con Windows: clave en Run (GitHub) o `StartupTask` en MSIX (Microsoft Store).
+//! En Run usa un nombre distinto de la 2.8 («DuoFondos») y de las alfas («DuoFondosTauri»).
 use super::{Res, err};
+
+#[cfg(not(feature = "store"))]
 use windows::{
     Win32::{
         Foundation::{ERROR_FILE_NOT_FOUND, ERROR_SUCCESS},
@@ -12,14 +14,23 @@ use windows::{
     core::HSTRING,
 };
 
+#[cfg(not(feature = "store"))]
 pub const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
+#[cfg(not(feature = "store"))]
 pub const NAME: &str = "Seamline";
 
+#[cfg(feature = "store")]
+pub const RUN: &str = "";
+#[cfg(feature = "store")]
+pub const NAME: &str = "SeamlineStartup";
+
+#[cfg(not(feature = "store"))]
 fn command() -> Res<String> {
     let exe = std::env::current_exe().map_err(err)?;
     Ok(format!("\"{}\" --bandeja", exe.display()))
 }
 
+#[cfg(not(feature = "store"))]
 fn read(key: &str, name: &str) -> Option<String> {
     let (key, name) = (HSTRING::from(key), HSTRING::from(name));
     unsafe {
@@ -56,10 +67,12 @@ fn read(key: &str, name: &str) -> Option<String> {
 }
 
 /// Solo cuenta como activo si la entrada apunta a este mismo ejecutable.
+#[cfg(not(feature = "store"))]
 pub fn enabled(key: &str, name: &str) -> bool {
     read(key, name).is_some_and(|v| command().is_ok_and(|c| v.eq_ignore_ascii_case(&c)))
 }
 
+#[cfg(not(feature = "store"))]
 pub fn set(key: &str, name: &str, on: bool) -> Res<()> {
     let (key, name) = (HSTRING::from(key), HSTRING::from(name));
     unsafe {
@@ -85,11 +98,90 @@ pub fn set(key: &str, name: &str, on: bool) -> Res<()> {
     }
 }
 
+#[cfg(feature = "store")]
+struct ComGuard(bool);
+
+#[cfg(feature = "store")]
+impl ComGuard {
+    fn init() -> Self {
+        use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
+        let hr = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
+        Self(hr.is_ok())
+    }
+}
+
+#[cfg(feature = "store")]
+impl Drop for ComGuard {
+    fn drop(&mut self) {
+        if self.0 {
+            unsafe { windows::Win32::System::Com::CoUninitialize() };
+        }
+    }
+}
+
+#[cfg(feature = "store")]
+pub fn launched_by_startup_task() -> bool {
+    use windows::ApplicationModel::{Activation::ActivationKind, AppInstance};
+    let _com = ComGuard::init();
+    AppInstance::GetActivatedEventArgs()
+        .ok()
+        .and_then(|args| args.Kind().ok())
+        == Some(ActivationKind::StartupTask)
+}
+
+#[cfg(feature = "store")]
+pub fn enabled(_key: &str, name: &str) -> bool {
+    use windows::{
+        ApplicationModel::{StartupTask, StartupTaskState},
+        core::HSTRING,
+    };
+    let _com = ComGuard::init();
+    let Ok(op) = StartupTask::GetAsync(&HSTRING::from(name)) else {
+        return false;
+    };
+    let Ok(task) = op.join() else {
+        return false;
+    };
+    matches!(
+        task.State(),
+        Ok(StartupTaskState::Enabled | StartupTaskState::EnabledByPolicy)
+    )
+}
+
+#[cfg(feature = "store")]
+pub fn set(_key: &str, name: &str, on: bool) -> Res<()> {
+    use windows::{
+        ApplicationModel::{StartupTask, StartupTaskState},
+        core::HSTRING,
+    };
+    let _com = ComGuard::init();
+    let task = StartupTask::GetAsync(&HSTRING::from(name))
+        .map_err(err)?
+        .join()
+        .map_err(err)?;
+    if on {
+        match task.RequestEnableAsync().map_err(err)?.join().map_err(err)? {
+            StartupTaskState::Enabled | StartupTaskState::EnabledByPolicy => Ok(()),
+            StartupTaskState::DisabledByUser => Err(
+                "Inicio automático desactivado en Configuración de Windows → Aplicaciones → Inicio."
+                    .into(),
+            ),
+            StartupTaskState::DisabledByPolicy => {
+                Err("Inicio automático bloqueado por directiva del sistema.".into())
+            }
+            _ => Err("No se pudo activar el inicio automático.".into()),
+        }
+    } else {
+        task.Disable().map_err(err)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     /// Usa una clave de prueba propia: nunca toca Run.
+    #[cfg(not(feature = "store"))]
     #[test]
     fn round_trip() {
         let key = r"Software\SeamlinePrueba";
@@ -107,5 +199,12 @@ mod tests {
                 &HSTRING::from(key),
             );
         }
+    }
+
+    #[cfg(feature = "store")]
+    #[test]
+    fn store_startup_unpackaged_is_safe() {
+        assert!(!launched_by_startup_task());
+        assert!(!enabled(RUN, NAME));
     }
 }

@@ -63,7 +63,7 @@ const themes={
  rose:['#fcecf1','#bd2659','#d23667','#fff','#371526'],
  coffee:['#f1e4d3','#734530','#93502e','#fff','#35241c']
 };
-let state,screens,files,models,version,storage,installLang,selected=0,editing=false,filter='all',busy=false;
+let state,screens,files,models,version,storage,installLang,selected=0,editing=false,filter='all',busy=false,isStore=false;
 let updatePending=false,updateChecking=false,toastTimer,saveTimer,revision=0,painting=false,timer,queued=false,config={};
 let undo=[],redo=[];
 const metadata=new Map(), thumbs=new Map();
@@ -343,6 +343,7 @@ function showGallery(){
 }
 // Al abrir y una vez al día, salvo que se apague en Configuración. Sin red o sin versión nueva, calla.
 async function checkUpdate(manual){
+ if(isStore)return;
  if(!manual){
   if(state.updates===false||updateChecking)return; // una consulta a la vez: si no, la segunda vería el aviso de la primera y lo repetiría
   // Nunca encima de una ventana ni del tutorial: queda pendiente y se reintenta al cerrarlos.
@@ -371,7 +372,8 @@ function settings(){
  const startup=el('label','row');startup.append(t('startup'),boot);
  const auto=el('input');auto.type='checkbox';auto.checked=state.updates!==false;auto.onchange=()=>{state.updates=auto.checked;save()};
  const updates=el('label','row');updates.append(t('updates'),auto);
- dialog(t('settings'),row(t('language'),languages),startup,updates,button(t('checkNow'),()=>checkUpdate(true),'quiet','spark'),el('hr'),el('b','',t('theme')),tile,el('hr'),row(t('models'),mode),button(t('manageModels'),manageModels,'quiet','spark'),button(t('tutorial'),()=>{$('modal').close();startTour()},'quiet','info'));
+ const updateControls=isStore?[]:[updates,button(t('checkNow'),()=>checkUpdate(true),'quiet','spark')];
+ dialog(t('settings'),row(t('language'),languages),startup,...updateControls,el('hr'),el('b','',t('theme')),tile,el('hr'),row(t('models'),mode),button(t('manageModels'),manageModels,'quiet','spark'),button(t('tutorial'),()=>{$('modal').close();startTour()},'quiet','info'));
 }
 async function manageModels(){
  dialog(t('manageModels'),el('p','',t('loading')));
@@ -428,7 +430,7 @@ function donate(){
  $('content').classList.add('support');
 }
 function menu(){
- const items=[['settings',settings,'palette'],['calibrate',()=>calibrate(),'sliders'],['gallery',showGallery,'grid'],['rotate',schedule,'clock'],['tray',()=>invoke('minimize').catch(error),'eye'],['donate',donate,'heart'],['about',()=>dialog('Seamline · '+version,el('p','','Tauri 2 · Rust · Windows x64'),el('p','',models.map(modelName).join(' · ')||t('noAI'))),'info']];
+ const items=[['settings',settings,'palette'],['calibrate',()=>calibrate(),'sliders'],['gallery',showGallery,'grid'],['rotate',schedule,'clock'],['tray',()=>invoke('minimize').catch(error),'eye'],...(isStore?[]:[['donate',donate,'heart']]),['about',()=>dialog(isStore?'Seamline · '+version+' · Microsoft Store':'Seamline · '+version,el('p','','Tauri 2 · Rust · Windows x64'),el('p','',models.map(modelName).join(' · ')||t('noAI'))),'info']];
  if(files.includes(state.sources[photo()]))items.unshift(['compare',()=>compare(state.sources[photo()],photo()),'eye']);
  popup(innerWidth,$('menu').getBoundingClientRect().bottom+8,items);
 }
@@ -569,6 +571,7 @@ async function watchDisplays(){
 }
 async function init(){
  const data=await invoke('studio');({files,models,version,monitors:screens}=data);
+ isStore=!!data.store;if(isStore)$('donate').hidden=true;
  const initial=data.initial.split(/\r?\n/);
  storage='seamline-'+(data.scope||'local');
  state={theme:'amber',lang:'es',span:screens.length>1,cal:{},gap:0,photos:{},favs:[],tags:{},sources:{},edits:{},model:models[0],cpu:false,factor:2,pool:'favorites',minutes:15};
@@ -616,6 +619,6 @@ async function init(){
  $('support').append(el('i'),el('i'));theme();language();
  setInterval(tick,20000);setInterval(watchDisplays,4000);tick();
  maybeTour();
- setTimeout(checkUpdate,8000);setInterval(checkUpdate,864e5);
+ if(!isStore){setTimeout(checkUpdate,8000);setInterval(checkUpdate,864e5)}
 }
 init().catch(error);

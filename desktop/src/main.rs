@@ -95,6 +95,8 @@ fn dir(name: &str) -> Res<PathBuf> {
     let path = match name {
         "Fondos" => library(),
         "Archivadas" => library().join("Archivadas"),
+        #[cfg(feature = "store")]
+        "Aplicados" => library().join("Aplicados"),
         _ => data().join(name),
     };
     fs::create_dir_all(&path).map_err(err)?;
@@ -210,7 +212,7 @@ fn studio() -> Res<Value> {
         .collect();
     let initial = fs::read_to_string(data().join("initial.txt")).unwrap_or_default();
     Ok(
-        json!({"monitors":screens,"files":list,"models":models,"initial":initial,"scope":data(),"version":env!("CARGO_PKG_VERSION")}),
+        json!({"monitors":screens,"files":list,"models":models,"initial":initial,"scope":data(),"version":env!("CARGO_PKG_VERSION"),"store":cfg!(feature = "store")}),
     )
 }
 #[tauri::command]
@@ -654,7 +656,8 @@ async fn model_test(model: String, cpu: bool) -> Res<String> {
     .await
     .map_err(err)?
 }
-/// Sitios a los que la interfaz puede mandar al navegador: solo los de apoyo al proyecto.
+/// Sitios a los que la interfaz puede mandar al navegador.
+#[cfg(not(feature = "store"))]
 const LINKS: [&str; 5] = [
     "https://github.com/DanielAlejandro-Analytics/seamline/releases",
     "https://ko-fi.com/",
@@ -662,6 +665,8 @@ const LINKS: [&str; 5] = [
     "https://www.paypal.com/",
     "https://paypal.me/",
 ];
+#[cfg(feature = "store")]
+const LINKS: [&str; 1] = ["https://github.com/DanielAlejandro-Analytics/seamline"];
 fn allowed(url: &str) -> bool {
     url.len() < 300
         && LINKS.iter().any(|p| url.starts_with(p))
@@ -682,13 +687,20 @@ fn open_link(url: String) -> Res<()> {
         .map_err(err)
 }
 /// Lee latest.json de la última versión en GitHub; la firma se comprueba con la clave pública de tauri.conf.json.
+#[cfg(feature = "updater")]
 #[tauri::command]
 async fn check_update(app: tauri::AppHandle) -> Res<Option<Value>> {
     use tauri_plugin_updater::UpdaterExt;
     let update = app.updater().map_err(err)?.check().await.map_err(err)?;
     Ok(update.map(|u| json!({"version":u.version,"notes":u.body,"portable":portable()})))
 }
+#[cfg(not(feature = "updater"))]
+#[tauri::command]
+async fn check_update() -> Res<Option<Value>> {
+    Ok(None)
+}
 /// Solo la versión instalada: la portable no tiene instalador que reemplazar y abre la página de descarga.
+#[cfg(feature = "updater")]
 #[tauri::command]
 async fn install_update(app: tauri::AppHandle) -> Res<()> {
     use tauri_plugin_updater::UpdaterExt;
@@ -703,6 +715,11 @@ async fn install_update(app: tauri::AppHandle) -> Res<()> {
         .await
         .map_err(err)?;
     app.restart()
+}
+#[cfg(not(feature = "updater"))]
+#[tauri::command]
+async fn install_update() -> Res<()> {
+    Err("Las actualizaciones las gestiona Microsoft Store".into())
 }
 #[tauri::command]
 fn quit(app: tauri::AppHandle) {
@@ -727,12 +744,17 @@ fn main() {
         Some("--probe") => std::process::exit(ai::probe(&args[2..])),
         _ => {}
     }
+    #[cfg(feature = "store")]
+    let tray_only = args.iter().any(|a| a == "--bandeja") || startup::launched_by_startup_task();
+    #[cfg(not(feature = "store"))]
     let tray_only = args.iter().any(|a| a == "--bandeja");
-    tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+    let builder =
+        tauri::Builder::default().plugin(tauri_plugin_single_instance::init(|app, _, _| {
             restore(app);
-        }))
-        .plugin(tauri_plugin_updater::Builder::new().build())
+        }));
+    #[cfg(feature = "updater")]
+    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+    builder
         .setup(move |app| {
             tauri::tray::TrayIconBuilder::new()
                 .icon(app.default_window_icon().unwrap().clone())
@@ -807,6 +829,7 @@ mod tests {
     use std::collections::BTreeSet;
     use std::path::Path;
 
+    #[cfg(not(feature = "store"))]
     #[test]
     fn links_are_limited() {
         assert!(allowed("https://ko-fi.com/seamline"));
@@ -819,6 +842,28 @@ mod tests {
         assert!(!allowed("http://ko-fi.com/seamline"));
         assert!(!allowed("https://ko-fi.com/a\" & calc"));
         assert!(!allowed("file:///C:/Windows/System32/calc.exe"));
+    }
+
+    #[cfg(feature = "store")]
+    #[test]
+    fn store_links_exclude_donations() {
+        assert!(allowed(
+            "https://github.com/DanielAlejandro-Analytics/seamline"
+        ));
+        assert!(!allowed("https://ko-fi.com/seamline"));
+        assert!(!allowed("https://github.com/sponsors/alguien"));
+        assert!(!allowed("https://www.paypal.com/donate"));
+        assert!(!allowed("https://github.com/otro/repo"));
+    }
+
+    #[cfg(feature = "store")]
+    #[test]
+    fn aplicados_dir_avoids_appdata_in_store() {
+        let aplicados = super::dir("Aplicados").expect("aplicados dir");
+        assert!(
+            aplicados.starts_with(super::library()),
+            "Aplicados must live inside library() in Store build: {aplicados:?}"
+        );
     }
 
     #[test]

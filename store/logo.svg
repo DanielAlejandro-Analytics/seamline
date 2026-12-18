@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="backFill" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f75b1a"/>
+      <stop offset="100%" stop-color="#dc4010"/>
+    </linearGradient>
+    <linearGradient id="backStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff7a33"/>
+      <stop offset="100%" stop-color="#c9380c"/>
+    </linearGradient>
+    <linearGradient id="frontFill" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff8a00"/>
+      <stop offset="100%" stop-color="#ffb81c"/>
+    </linearGradient>
+    <linearGradient id="frontStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffe794"/>
+      <stop offset="100%" stop-color="#f7a010"/>
+    </linearGradient>
+    <filter id="drop" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#5c1700" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+  <!-- Back monitor -->
+  <rect x="14" y="26" width="166" height="132" rx="28" ry="28"
+        fill="url(#backFill)" stroke="url(#backStroke)" stroke-width="11"/>
+  <!-- Front monitor -->
+  <rect x="70" y="84" width="172" height="138" rx="28" ry="28"
+        fill="url(#frontFill)" stroke="url(#frontStroke)" stroke-width="12"
+        filter="url(#drop)"/>
+</svg>

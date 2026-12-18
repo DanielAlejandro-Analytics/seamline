@@ -4,6 +4,11 @@ version="3.0.0-alpha.7"
 edition="2024"
 publish=false
 
+[features]
+default = ["updater"]
+updater = ["dep:tauri-plugin-updater"]
+store = ["windows/ApplicationModel", "windows/ApplicationModel_Activation"]
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
@@ -12,7 +17,7 @@ sha2="0.11"
 windows= { version="0.62",features= ["Win32_UI_Shell", "Win32_System_Com", "Win32_UI_HiDpi", "Win32_Graphics_Gdi", "Win32_System_LibraryLoader", "Win32_System_Registry"] }
 tauri = { version = "2", features = ["custom-protocol", "tray-icon"] }
 tauri-plugin-single-instance = "2"
-tauri-plugin-updater = "2"
+tauri-plugin-updater = { version = "2", optional = true }
 serde = { version="1",features= ["derive"] }
 serde_json = "1"
 seamline-core = {path=".."}
