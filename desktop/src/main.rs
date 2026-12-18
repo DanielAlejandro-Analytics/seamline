@@ -786,15 +786,13 @@ fn main() {
                     CANCEL.store(true, SeqCst);
                     return;
                 }
-                // Se oculta ya y sale cuando la interfaz guardó lo pendiente (o a los 3 s si no responde).
-                let _ = window.hide();
-                let app = window.app_handle().clone();
-                std::thread::spawn(move || {
-                    std::thread::sleep(Duration::from_secs(3));
-                    app.exit(0)
-                });
-                if let Some(w) = window.app_handle().get_webview_window("main") {
-                    let _ = w.eval("closing()");
+                // La interfaz pregunta si salir o quedar en la bandeja; si no se puede preguntar, sale.
+                let asked = window
+                    .app_handle()
+                    .get_webview_window("main")
+                    .is_some_and(|w| w.eval("askClose()").is_ok());
+                if !asked {
+                    window.app_handle().exit(0);
                 }
             }
         })

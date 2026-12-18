@@ -86,7 +86,12 @@ const job=(i=target())=>({file:photo(i),target:i,gap:state.gap,calibration:scree
 const flushSave=()=>{clearTimeout(saveTimer);saveTimer=null;return invoke('save_settings',{text:JSON.stringify(state)}).catch(error)};
 const save=()=>{clearTimeout(saveTimer);saveTimer=setTimeout(flushSave,300)};
 // Rust la llama al cerrar la ventana: guarda lo que esperaba los 300 ms y recién entonces sale.
-async function closing(){if(saveTimer)await flushSave();invoke('quit')}
+// Sale cuando se guardó lo pendiente, o a los 3 s si el guardado no responde.
+async function closing(){invoke('minimize').catch(()=>{});setTimeout(()=>invoke('quit'),3000);if(saveTimer)await flushSave();invoke('quit')}
+// Botón X de la ventana: salir o seguir en la bandeja (allí la rotación sigue cambiando los fondos).
+function askClose(){
+ dialog(t('closeAsk'),el('p','',t('closeHint')),button(t('tray'),()=>{$('modal').close();invoke('minimize').catch(error)},'','eye'),button(t('exit'),closing,'quiet'));
+}
 const baseRotation=()=>({on:false,mode:'interval',dest:'',day:'',night:'',dayAt:'07:00',nightAt:'19:00',last:'',at:0,slot:''});
 function message(text){$('toast').textContent=text;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,3900)}
 function error(e){console.error(e);if($('modal').open){const p=el('p','warning',String(e));$('content').append(p)}else message(String(e))}
@@ -555,8 +560,17 @@ function schedule(){
    Object.assign(r,{on:true,dest:dest(),at:Date.now(),slot:'',last:photo()});
   }
   save();status();$('modal').close();tick();
+  if(r.on)askStartup();
  },'accent');
  dialog(t('rotate'),el('p','',t('rotationHint')),...options,where,toggle);
+}
+// Una sola vez, al activar la rotación: solo funciona con la app abierta. Apagado por defecto; lo activa solo el «Sí».
+async function askStartup(){
+ if(state.askedStartup||await invoke('autostart',{on:null}).catch(()=>true))return;
+ state.askedStartup=true;save();
+ dialog(t('startup'),el('p','',t('startupAsk')),
+  button(t('startup'),()=>invoke('autostart',{on:true}).then(()=>$('modal').close(),error),'accent','clock'),
+  button(t('notNow'),()=>$('modal').close(),'quiet'));
 }
 // Detecta monitores conectados, desconectados o reordenados sin reiniciar.
 async function watchDisplays(){
