@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "seamline-core"
+name = "wallpaper-align-core"
 version = "0.1.0"

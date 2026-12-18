@@ -1,12 +1,12 @@
 name: Bug report
-description: Report a problem with Seamline on your Windows setup
+description: Report a problem with Wallpaper Align on your Windows setup
 title: "[Bug]: "
 labels: ["bug"]
 body:
   - type: input
     id: version
     attributes:
-      label: Seamline version
+      label: Wallpaper Align version
       description: Check Settings -> About or the downloaded filename
       placeholder: "3.0.0-alpha.8"
     validations:

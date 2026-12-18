@@ -1,4 +1,4 @@
-use seamline_core::{Error, Frame, View, render};
+use wallpaper_align_core::{Error, Frame, View, render};
 fn rgb(w: i32, h: i32) -> Frame {
     Frame {
         width: w,

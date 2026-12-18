@@ -355,7 +355,7 @@ pub(crate) fn enlarge(
     })
 }
 
-/// `Seamline.exe --ai <foto en Fondos> <nombre PNG> <modelo> <cpu|auto> <escala>`.
+/// `WallpaperAlign.exe --ai <foto en Fondos> <nombre PNG> <modelo> <cpu|auto> <escala>`.
 /// Escribe en `Trabajo\<nombre>`; el padre lo publica en Fondos solo si termina bien.
 pub(crate) fn child(args: &[String]) -> i32 {
     exit((|| {

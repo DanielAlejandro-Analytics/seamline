@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="ui/logo.png" width="88" alt="Seamline logo">
+  <img src="ui/logo.png" width="88" alt="Wallpaper Align logo">
 </p>
 
-<h1 align="center">Seamline</h1>
+<h1 align="center">Wallpaper Align</h1>
 
 <p align="center">
   <b>One wallpaper across all your monitors, lined up even when they don't match.</b><br>
@@ -18,13 +18,13 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/kerfworks/seamline/releases/latest"><img src="https://img.shields.io/badge/Download%20for%20Windows-F28C1B?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows"></a>
+  <a href="https://github.com/kerfworks/wallpaper-align/releases/latest"><img src="https://img.shields.io/badge/Download%20for%20Windows-F28C1B?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows"></a>
   &nbsp;
   <a href="https://ko-fi.com/seamline"><img src="https://img.shields.io/badge/Support%20on%20Ko--fi-FF5E5B?style=for-the-badge&logo=kofi&logoColor=white" alt="Support on Ko-fi"></a>
 </p>
 
 <p align="center">
-  <a href="#why-seamline">Why</a> ·
+  <a href="#why-wallpaper-align">Why</a> ·
   <a href="#features">Features</a> ·
   <a href="#download">Download</a> ·
   <a href="#faq">FAQ</a> ·
@@ -37,27 +37,27 @@
   <img src="docs/images/hero.jpg" alt="One wallpaper spanning two monitors of different size and height">
 </p>
 
-## Why Seamline
+## Why Wallpaper Align
 
 Windows' **Span** mode lays one picture over the pixel grid of your desktop. If your monitors have different sizes, resolutions, scaling or sit at different heights, the image jumps at the seam: lines break, objects change size from one screen to the next.
 
-Seamline places the picture in **real-world space** instead. Tell it how your screens sit on the desk once, and every wallpaper lines up.
+Wallpaper Align places the picture in **real-world space** instead. Tell it how your screens sit on the desk once, and every wallpaper lines up.
 
 <table>
   <tr>
     <td width="50%"><img src="docs/images/windows-span.jpg" alt="Windows Span: the bridge breaks at the seam"></td>
-    <td width="50%"><img src="docs/images/seamline-span.jpg" alt="Seamline: the bridge continues across both screens"></td>
+    <td width="50%"><img src="docs/images/wallpaper-align-span.jpg" alt="Wallpaper Align: the bridge continues across both screens"></td>
   </tr>
   <tr>
     <td align="center">Windows "Span"</td>
-    <td align="center">Seamline</td>
+    <td align="center">Wallpaper Align</td>
   </tr>
 </table>
 
 ## Features
 
 <p align="center">
-  <img src="docs/images/app-studio.jpg" alt="Seamline's studio: one image spanning a 2560×1440 and a 3840×2160 monitor at different heights">
+  <img src="docs/images/app-studio.jpg" alt="Wallpaper Align's studio: one image spanning a 2560×1440 and a 3840×2160 monitor at different heights">
 </p>
 
 - **Extended or per screen.** Span one image across every monitor, or give each one its own.
@@ -89,18 +89,18 @@ Version **3.0.0-alpha.8** for Windows 10 and 11 (64-bit). This is an early previ
 
 | Package | Best for | Size |
 |---|---|---|
-| [**Installer** · Seamline-3.0.0-alpha.8-Setup.exe](https://github.com/kerfworks/seamline/releases/download/v3.0.0-alpha.8/Seamline-3.0.0-alpha.8-Setup.exe) | Installs for your user, no admin rights. Adds a Start menu entry and keeps your library in `Pictures\Seamline`. | 104 MB |
-| [**Portable** · Seamline-3.0.0-alpha.8-portable.zip](https://github.com/kerfworks/seamline/releases/download/v3.0.0-alpha.8/Seamline-3.0.0-alpha.8-portable.zip) | Unzip and run. Pictures, settings and models stay in its folder. | 111 MB |
+| [**Installer** · Seamline-3.0.0-alpha.8-Setup.exe](https://github.com/kerfworks/wallpaper-align/releases/download/v3.0.0-alpha.8/Seamline-3.0.0-alpha.8-Setup.exe) | Installs for your user, no admin rights. Adds a Start menu entry and keeps your library in `Pictures\Wallpaper Align`. | 104 MB |
+| [**Portable** · Seamline-3.0.0-alpha.8-portable.zip](https://github.com/kerfworks/wallpaper-align/releases/download/v3.0.0-alpha.8/Seamline-3.0.0-alpha.8-portable.zip) | Unzip and run. Pictures, settings and models stay in its folder. | 111 MB |
 
-Both include the AI engine and the first-run tour. To check a download, compare it with [SHA256SUMS.txt](https://github.com/kerfworks/seamline/releases/download/v3.0.0-alpha.8/SHA256SUMS.txt) using `Get-FileHash <file>`.
+Both include the AI engine and the first-run tour. To check a download, compare it with [SHA256SUMS.txt](https://github.com/kerfworks/wallpaper-align/releases/download/v3.0.0-alpha.8/SHA256SUMS.txt) using `Get-FileHash <file>`.
 
 ## FAQ
 
 **Does it need an account or internet?**
-No. Seamline works offline and has no accounts, ads or tracking. The only connection it makes is the update check: once at launch and once a day it reads a small `latest.json` from this repository's releases, sending nothing about you or your PC. You can turn it off in Settings → Check for updates.
+No. Wallpaper Align works offline and has no accounts, ads or tracking. The only connection it makes is the update check: once at launch and once a day it reads a small `latest.json` from this repository's releases, sending nothing about you or your PC. You can turn it off in Settings → Check for updates.
 
 **How do updates work?**
-The installed version updates itself: when a new version is out, Seamline offers it, downloads it, checks its signature and restarts. The portable version only tells you there is a new one and opens the download page. Copy the new files over your folder; your `Fondos` and `ajustes.json` stay.
+The installed version updates itself: when a new version is out, Wallpaper Align offers it, downloads it, checks its signature and restarts. The portable version only tells you there is a new one and opens the download page. Copy the new files over your folder; your `Fondos` and `ajustes.json` stay.
 
 **Are my pictures uploaded for the AI enhance?**
 No. The models run on your own PC. Nothing leaves your computer.
@@ -109,11 +109,11 @@ No. The models run on your own PC. Nothing leaves your computer.
 It only sets the wallpaper through the Windows wallpaper API. If applying fails halfway, it restores the previous wallpapers.
 
 **My monitors are side by side at the same height. Do I need it?**
-If they also share size and scaling, Windows' Span works fine. Seamline shines when they don't, and still gives you the library, rotation and AI enhance.
+If they also share size and scaling, Windows' Span works fine. Wallpaper Align shines when they don't, and still gives you the library, rotation and AI enhance.
 
 ## Support
 
-Seamline is free and will stay free. If it makes your desk look better, you can [buy it a coffee on Ko-fi](https://ko-fi.com/seamline). Starring the repo, sharing it with someone who has two screens, or reporting a bug helps just as much.
+Wallpaper Align is free and will stay free. If it makes your desk look better, you can [buy it a coffee on Ko-fi](https://ko-fi.com/seamline). Starring the repo, sharing it with someone who has two screens, or reporting a bug helps just as much.
 
 <details>
 <summary><b>Build from source</b></summary>
@@ -137,4 +137,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\package.ps1       # instal
 
 Built together with [Claude](https://claude.com/claude-code), Anthropic's AI, which co-authored most of the code.
 
-AI models: Nomos8kSC (CC BY 4.0), Real-ESRGAN x4plus, digital-art and upscayl-lite (BSD-3), run with [ncnn](https://github.com/Tencent/ncnn). Full notices in [LICENCIAS-TERCEROS.txt](LICENCIAS-TERCEROS.txt). Seamline itself is free software under the [GNU GPL v3](LICENSE): use it, study it, change it and share it, as long as what you share stays open too.
+AI models: Nomos8kSC (CC BY 4.0), Real-ESRGAN x4plus, digital-art and upscayl-lite (BSD-3), run with [ncnn](https://github.com/Tencent/ncnn). Full notices in [LICENCIAS-TERCEROS.txt](LICENCIAS-TERCEROS.txt). Wallpaper Align itself is free software under the [GNU GPL v3](LICENSE): use it, study it, change it and share it, as long as what you share stays open too.

@@ -2,9 +2,9 @@
 //! Los ajustes de color físicos solo se usan al pedir una pantalla concreta.
 use base64::{Engine, engine::general_purpose::STANDARD};
 use image::{DynamicImage, ImageDecoder, ImageReader, Limits, RgbImage, codecs::jpeg::JpegEncoder};
-use seamline_core::{Frame, View};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
+use wallpaper_align_core::{Frame, View};
 
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
 pub struct Monitor {
@@ -306,12 +306,12 @@ pub fn frame(
         stride: width * channels,
         channels,
     };
-    // image opera en RGB(A) y seamline_core en BGR(A).
+    // image opera en RGB(A) y wallpaper_align_core en BGR(A).
     for px in input.chunks_exact_mut(channels as usize) {
         px.swap(0, 2)
     }
     let mut output = vec![0; dst.len_bytes().ok_or(TOO_BIG)?];
-    seamline_core::render(&input, src, &mut output, dst, view)
+    wallpaper_align_core::render(&input, src, &mut output, dst, view)
         .map_err(|err| format!("Render: {err:?}"))?;
     for px in output.as_chunks_mut::<3>().0 {
         px.swap(0, 2)

@@ -10,7 +10,7 @@ try {
     if($LASTEXITCODE){throw 'Tauri build failed'}
     $out="$PSScriptRoot\native-dist"
     New-Item -ItemType Directory -Force $out | Out-Null
-    Copy-Item desktop\target\release\seamline.exe "$out\Seamline.exe" -Force
+    Copy-Item desktop\target\release\wallpaper-align.exe "$out\WallpaperAlign.exe" -Force
     $loader=Get-ChildItem desktop\target\release\build\webview2-com-sys*\*\out\x64\WebView2Loader.dll |Select-Object -First 1
     if(!$loader){throw 'WebView2Loader missing'}
     Copy-Item $loader.FullName $out -Force
@@ -23,6 +23,6 @@ try {
         if((Test-Path "$PSScriptRoot\tauri-dist\$item") -and !(Test-Path "$out\$item")){Copy-Item -Recurse "$PSScriptRoot\tauri-dist\$item" $out}
     }
     # La carpeta de desarrollo es portable: sus datos se quedan aquí (ver data() en main.rs).
-    if(!(Test-Path "$out\portable.txt")){Set-Content "$out\portable.txt" 'Seamline portable: los datos se guardan en esta carpeta.' -Encoding utf8}
-    Write-Output "OK $out\Seamline.exe"
+    if(!(Test-Path "$out\portable.txt")){Set-Content "$out\portable.txt" 'Wallpaper Align portable: los datos se guardan en esta carpeta.' -Encoding utf8}
+    Write-Output "OK $out\WallpaperAlign.exe"
 } finally { Pop-Location }

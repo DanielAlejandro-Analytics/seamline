@@ -2910,13 +2910,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 
 [[package]]
-name = "seamline"
+name = "wallpaper-align"
 version = "3.0.0-alpha.8"
 dependencies = [
  "base64 0.22.1",
  "image",
  "rfd",
- "seamline-core",
+ "wallpaper-align-core",
  "serde",
  "serde_json",
  "sha2",
@@ -2928,7 +2928,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "seamline-core"
+name = "wallpaper-align-core"
 version = "0.1.0"
 
 [[package]]

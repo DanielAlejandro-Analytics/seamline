@@ -5,7 +5,7 @@ use crate::{Frame, View, render};
 /// read-only and the output exclusively writable. Strides are positive bytes.
 /// Pointers are never retained and all workers join before returning.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn seamline_render_v1(
+pub unsafe extern "C" fn wallpaper_align_render_v1(
     src: Frame,
     input: *const u8,
     dst: Frame,

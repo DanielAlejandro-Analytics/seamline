@@ -1,10 +1,10 @@
-# Contributing to Seamline
+# Contributing to Wallpaper Align
 
-Thank you for helping make Seamline better. Whether you want to translate a few strings, test on a multi-monitor setup we do not own, report a bug, or send a small pull request, your help is welcome.
+Thank you for helping make Wallpaper Align better. Whether you want to translate a few strings, test on a multi-monitor setup we do not own, report a bug, or send a small pull request, your help is welcome.
 
 ## Ways to help
 
-1. **Add or improve a translation** — Seamline currently ships in 7 languages (`es`, `en`, `pt`, `de`, `ru`, `zh`, `hi`).
+1. **Add or improve a translation** — Wallpaper Align currently ships in 7 languages (`es`, `en`, `pt`, `de`, `ru`, `zh`, `hi`).
 2. **Test on different hardware** — Clean Windows 10 or 11 installs, AMD or Intel Vulkan GPUs, 3+ monitor desks, mixed portrait/landscape layouts, and sleep/resume cycles.
 3. **Report bugs** — Use the [bug report form](.github/ISSUE_TEMPLATE/bug_report.yml) and include your monitor resolutions, DPI scaling, and physical layout.
 4. **Submit code PRs** — Small, focused changes are easiest to review and merge.
@@ -18,7 +18,7 @@ Thank you for helping make Seamline better. Whether you want to translate a few 
 
 ## Repository layout
 
-- `src/` — `seamline-core` Rust rendering and resampling core (`lib.rs`, `filter.rs`, `ffi.rs`), with pixel/geometry tests in `tests/pixels.rs`.
+- `src/` — `wallpaper-align-core` Rust rendering and resampling core (`lib.rs`, `filter.rs`, `ffi.rs`), with pixel/geometry tests in `tests/pixels.rs`.
 - `desktop/src/` — Tauri 2 desktop shell (`main.rs`, `render.rs`, `wallpaper.rs`, `ai.rs`, `startup.rs`).
 - `ui/` — Vanilla HTML, CSS, and JavaScript frontend (`index.html`, `app.js`, `studio.css`, `lang.js`, `tour.js`).
 - `samples/` — The 12 bundled continuous wallpapers.
@@ -41,7 +41,7 @@ cargo clippy --release --locked --manifest-path desktop/Cargo.toml --all-targets
 - **Offline-first and zero telemetry:** `ui/` runs under a strict CSP with no external network requests. Only Rust performs the optional update check (`latest.json`) and opens whitelisted external links (`LINKS` in `desktop/src/main.rs`).
 - **Keep translations in sync:** Any new UI string must be added to every supported language in `ui/lang.js`.
 - **AI model licensing:** Models bundled or accepted by `desktop/src/ai.rs` must use permissive, commercial-compatible licenses (such as CC BY 4.0, BSD-3, or MIT) and carry verified SHA-256 hashes. Non-commercial (`NC`) weights cannot be included.
-- **AI-assisted contributions:** AI-assisted PRs are welcome (Seamline itself was built with Claude), as long as you have tested your changes locally and can explain what they do.
+- **AI-assisted contributions:** AI-assisted PRs are welcome (Wallpaper Align itself was built with Claude), as long as you have tested your changes locally and can explain what they do.
 
 ## License
 

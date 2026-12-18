@@ -1,3 +1,24 @@
+; La app se llamaba Seamline y Tauri ata la carpeta de instalación y el registro al nombre:
+; sin esto quedarían dos apps instaladas. Se desinstala la vieja en silencio (sus datos viven en
+; dev.seamline.desktop, que se comparte, y la casilla de borrar datos queda apagada) y, si iniciaba
+; con Windows, la entrada pasa al nombre nuevo.
+!macro NSIS_HOOK_PREINSTALL
+  ReadRegStr $R2 HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Seamline"
+  ReadRegStr $R3 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Seamline" "InstallLocation"
+  ${If} $R3 != ""
+    StrCpy $R3 $R3 -1 1 ; InstallLocation viene entre comillas
+    ${If} ${FileExists} "$R3\uninstall.exe"
+      ExecWait '"$R3\uninstall.exe" /S _?=$R3'
+      Delete "$R3\uninstall.exe"
+      RMDir "$R3"
+    ${EndIf}
+  ${EndIf}
+  ${If} $R2 != ""
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Seamline"
+    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${PRODUCTNAME}" '"$INSTDIR\${MAINBINARYNAME}.exe" --bandeja'
+  ${EndIf}
+!macroend
+
 ; El idioma elegido en el instalador pasa a la app: lo lee de initial.txt la primera vez
 ; (sin ajustes.json guardados) y entonces no vuelve a preguntarlo. Ver init() en ui/app.js.
 !macro NSIS_HOOK_POSTINSTALL

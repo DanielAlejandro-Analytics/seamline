@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Seamline",
+  "productName": "Wallpaper Align",
   "version": "3.0.0-alpha.8",
   "identifier": "dev.seamline.desktop",
   "build": {
@@ -10,7 +10,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "Seamline",
+        "title": "Wallpaper Align",
         "width": 1440,
         "height": 870,
         "minWidth": 1040,
@@ -30,7 +30,7 @@
   "plugins": {
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDQ3OEU3REYxQkQ2RkYzMjQKUldRazgyKzk4WDJPUi83WUdJRUtpNXNwby82UUtBNkZtYTY5SjVPejRnMDU5aU5NdWlTZllSdjkK",
-      "endpoints": ["https://github.com/kerfworks/seamline/releases/latest/download/latest.json"],
+      "endpoints": ["https://github.com/kerfworks/wallpaper-align/releases/latest/download/latest.json"],
       "windows": { "installMode": "passive" }
     }
   }

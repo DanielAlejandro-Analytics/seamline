@@ -1,5 +1,5 @@
-//! Inicio con Windows: clave «Seamline» en Run (GitHub) o `StartupTask` en MSIX (Microsoft Store).
-//! Mantiene la tarea y el valor de registro propios de Seamline.
+//! Inicio con Windows: clave «Wallpaper Align» en Run (GitHub) o `StartupTask` en MSIX (Microsoft Store).
+//! Mantiene la tarea y el valor de registro propios de Wallpaper Align.
 use super::{Res, err};
 
 #[cfg(not(feature = "store"))]
@@ -17,12 +17,16 @@ use windows::{
 #[cfg(not(feature = "store"))]
 pub const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 #[cfg(not(feature = "store"))]
-pub const NAME: &str = "Seamline";
+pub const NAME: &str = "Wallpaper Align";
+
+/// Nombre anterior de la app: su entrada de inicio se traslada a la nueva (ver `migrate_legacy`).
+#[cfg(not(feature = "store"))]
+pub const LEGACY: &str = "Seamline";
 
 #[cfg(feature = "store")]
 pub const RUN: &str = "";
 #[cfg(feature = "store")]
-pub const NAME: &str = "SeamlineStartup";
+pub const NAME: &str = "WallpaperAlignStartup";
 
 #[cfg(not(feature = "store"))]
 fn command() -> Res<String> {
@@ -97,6 +101,18 @@ pub fn set(key: &str, name: &str, on: bool) -> Res<()> {
         }
     }
 }
+
+/// La app se llamaba Seamline. Si su entrada de inicio sigue (edición portable), pasa al nombre
+/// nuevo apuntando a este ejecutable. La instalada ya la traslada el instalador (`nsis/hooks.nsh`).
+#[cfg(not(feature = "store"))]
+pub fn migrate_legacy() {
+    if read(RUN, LEGACY).is_some() && set(RUN, NAME, true).is_ok() {
+        let _ = set(RUN, LEGACY, false);
+    }
+}
+
+#[cfg(feature = "store")]
+pub fn migrate_legacy() {}
 
 #[cfg(feature = "store")]
 struct ComGuard(bool);
@@ -184,7 +200,7 @@ mod tests {
     #[cfg(not(feature = "store"))]
     #[test]
     fn round_trip() {
-        let key = r"Software\SeamlinePrueba";
+        let key = r"Software\WallpaperAlignPrueba";
         set(key, NAME, false).unwrap();
         assert!(!enabled(key, NAME));
         set(key, NAME, true).unwrap();

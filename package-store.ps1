@@ -1,13 +1,13 @@
-# Genera el paquete MSIX de Seamline para Microsoft Store en paquetes-store\.
+# Genera el paquete MSIX de Wallpaper Align para Microsoft Store en paquetes-store\.
 # Ejemplo de prueba: .\package-store.ps1
 # Ejemplo Partner Center: .\package-store.ps1 -Version 3.0.7.0 -PackageName "<Identity.Name>" -Publisher "<Identity.Publisher>" -PublisherDisplayName "<DisplayName>"
 param(
     [string]$Version = '3.0.7.0',
-    [string]$PackageName = 'Seamline.TestPreview',
-    [string]$Publisher = 'CN=SeamlineTest',
-    [string]$PublisherDisplayName = 'Seamline',
-    [string]$SdkBinDir = $env:SEAMLINE_SDK_BIN,
-    [string]$TauriDistDir = $env:SEAMLINE_TAURI_DIST,
+    [string]$PackageName = 'WallpaperAlign.TestPreview',
+    [string]$Publisher = 'CN=WallpaperAlignTest',
+    [string]$PublisherDisplayName = 'Wallpaper Align',
+    [string]$SdkBinDir = $env:WALLPAPER_ALIGN_SDK_BIN,
+    [string]$TauriDistDir = $env:WALLPAPER_ALIGN_TAURI_DIST,
     [switch]$SinModelos,
     [switch]$SelfSign
 )
@@ -26,7 +26,7 @@ if (-not $TauriDistDir) {
     $TauriDistDir = Join-Path $PSScriptRoot 'tauri-dist'
 }
 if (-not (Test-Path (Join-Path $TauriDistDir 'ncnn.dll'))) {
-    throw "Falta ncnn.dll en '$TauriDistDir'. Define -TauriDistDir o SEAMLINE_TAURI_DIST."
+    throw "Falta ncnn.dll en '$TauriDistDir'. Define -TauriDistDir o WALLPAPER_ALIGN_TAURI_DIST."
 }
 
 function Find-SdkTool([string]$Name, [string]$PreferredDir) {
@@ -53,15 +53,15 @@ if (-not $makeappx) {
 }
 
 $toolsCargo = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $PSScriptRoot '.tools\cargo' }
-$env:RUSTFLAGS = "--remap-path-prefix=$PSScriptRoot=seamline --remap-path-prefix=$toolsCargo\registry=registry"
+$env:RUSTFLAGS = "--remap-path-prefix=$PSScriptRoot=wallpaper-align --remap-path-prefix=$toolsCargo\registry=registry"
 
 Push-Location $PSScriptRoot
 try {
-    Write-Output '==> Compilando Seamline (edicion Microsoft Store, feature store)...'
+    Write-Output '==> Compilando Wallpaper Align (edicion Microsoft Store, feature store)...'
     cargo build --manifest-path desktop/Cargo.toml --locked --release --no-default-features --features store
     if ($LASTEXITCODE) { throw 'Compilacion fallida (Store)' }
 
-    $exe = Join-Path $PSScriptRoot 'desktop\target\release\seamline.exe'
+    $exe = Join-Path $PSScriptRoot 'desktop\target\release\wallpaper-align.exe'
     $loader = Get-ChildItem (Join-Path $PSScriptRoot 'desktop\target\release\build\webview2-com-sys*\*\out\x64\WebView2Loader.dll') | Select-Object -First 1
     if (-not $loader) { throw 'Falta WebView2Loader.dll' }
 
@@ -72,7 +72,7 @@ try {
     if (Test-Path $verify) { Remove-Item $verify -Recurse -Force }
     New-Item -ItemType Directory "$layout\modelos", "$layout\Assets" -Force | Out-Null
 
-    Copy-Item $exe (Join-Path $layout 'Seamline.exe') -Force
+    Copy-Item $exe (Join-Path $layout 'WallpaperAlign.exe') -Force
     Copy-Item $loader.FullName $layout -Force
     Copy-Item (Join-Path $TauriDistDir 'ncnn.dll') $layout -Force
     Copy-Item (Join-Path $PSScriptRoot 'LICENCIAS-TERCEROS.txt') $layout -Force
@@ -94,7 +94,7 @@ try {
     [IO.File]::WriteAllText((Join-Path $layout 'AppxManifest.xml'), $manifest, (New-Object System.Text.UTF8Encoding($false)))
 
     $tag = if ($SinModelos) { '-sin-modelos' } else { '' }
-    $msixPath = Join-Path $outRoot "Seamline-$Version$tag.msix"
+    $msixPath = Join-Path $outRoot "WallpaperAlign-$Version$tag.msix"
     if (Test-Path $msixPath) { Remove-Item $msixPath -Force }
 
     Write-Output "==> Empaquetando MSIX: $msixPath"
@@ -108,11 +108,11 @@ try {
     if ($SelfSign) {
         $signtool = Find-SdkTool 'signtool.exe' $SdkBinDir
         if (-not $signtool) { throw 'Falta signtool.exe para -SelfSign.' }
-        $pfx = Join-Path $outRoot 'SeamlineTest.pfx'
-        $cer = Join-Path $outRoot 'SeamlineTest.cer'
-        $pwdPlain = 'SeamlineTest!'
+        $pfx = Join-Path $outRoot 'WallpaperAlignTest.pfx'
+        $cer = Join-Path $outRoot 'WallpaperAlignTest.cer'
+        $pwdPlain = 'WallpaperAlignTest!'
         $pwd = ConvertTo-SecureString -String $pwdPlain -Force -AsPlainText
-        $cert = New-SelfSignedCertificate -Type Custom -Subject $Publisher -KeyUsage DigitalSignature -FriendlyName 'Seamline Local Test' -CertStoreLocation 'Cert:\CurrentUser\My' -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
+        $cert = New-SelfSignedCertificate -Type Custom -Subject $Publisher -KeyUsage DigitalSignature -FriendlyName 'Wallpaper Align Local Test' -CertStoreLocation 'Cert:\CurrentUser\My' -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
         Export-PfxCertificate -Cert $cert -FilePath $pfx -Password $pwd | Out-Null
         Export-Certificate -Cert $cert -FilePath $cer | Out-Null
         & $signtool sign /fd SHA256 /f $pfx /p $pwdPlain $msixPath

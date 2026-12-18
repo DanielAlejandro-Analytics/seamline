@@ -1,5 +1,5 @@
 [package]
-name="seamline"
+name="wallpaper-align"
 version="3.0.0-alpha.8"
 edition="2024"
 publish=false
@@ -20,7 +20,7 @@ tauri-plugin-single-instance = "2"
 tauri-plugin-updater = { version = "2", optional = true }
 serde = { version="1",features= ["derive"] }
 serde_json = "1"
-seamline-core = {path=".."}
+wallpaper-align-core = {path=".."}
 image = { version="0.25",default-features=false,features= ["png", "jpeg", "bmp", "webp"] }
 rfd = {version="0.15",default-features=false}
 base64="0.22"

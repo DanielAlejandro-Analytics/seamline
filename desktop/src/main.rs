@@ -29,7 +29,7 @@ fn portable() -> bool {
     root().join("portable.txt").is_file()
 }
 /// Datos del usuario. Instalada: `%LOCALAPPDATA%\dev.seamline.desktop` (el identificador de
-/// `tauri.conf.json`), porque el programa se instala en `%LOCALAPPDATA%\Seamline` y su
+/// `tauri.conf.json`), porque el programa se instala en `%LOCALAPPDATA%\Wallpaper Align` y su
 /// desinstalador borra esa carpeta; la casilla «borrar datos» del desinstalador borra esta.
 fn data() -> PathBuf {
     static DATA: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
@@ -44,14 +44,21 @@ fn data() -> PathBuf {
     })
     .clone()
 }
-/// Biblioteca. Instalada: `Imágenes\Seamline`, a la vista del usuario y fuera del desinstalador.
+/// Biblioteca. Instalada: `Imágenes\Wallpaper Align`, a la vista del usuario y fuera del desinstalador.
 fn library() -> PathBuf {
     static LIB: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
     LIB.get_or_init(|| {
         let lib = if portable() || cfg!(test) {
             root().join("Fondos")
         } else {
-            pictures().unwrap_or_else(data).join("Seamline")
+            let pics = pictures().unwrap_or_else(data);
+            let lib = pics.join("Wallpaper Align");
+            // La app se llamaba Seamline: su biblioteca pasa entera al nombre nuevo.
+            let old = pics.join("Seamline");
+            if !lib.exists() && old.is_dir() {
+                let _ = fs::rename(&old, &lib);
+            }
+            lib
         };
         // Primera vez: la biblioteca nace con los fondos incluidos. Si el usuario los borra, no vuelven.
         if !lib.exists() && fs::create_dir_all(&lib).is_ok() {
@@ -391,7 +398,7 @@ async fn export(screens: Vec<Monitor>, job: Job) -> Res<Option<String>> {
         if job.target < 0 {
             "Extendido"
         } else {
-            "Seamline"
+            "Wallpaper Align"
         }
     );
     let Some(mut out) = rfd::FileDialog::new()
@@ -423,7 +430,9 @@ async fn export(screens: Vec<Monitor>, job: Job) -> Res<Option<String>> {
 async fn apply(screens: Vec<Monitor>, job: Job) -> Res<()> {
     let actual = monitors()?;
     if actual != screens {
-        return Err("Cambió la disposición de las pantallas. Vuelve a abrir Seamline.".into());
+        return Err(
+            "Cambió la disposición de las pantallas. Vuelve a abrir Wallpaper Align.".into(),
+        );
     }
     let src = source(&job.file)?;
     let mut entries = vec![];
@@ -663,14 +672,14 @@ async fn model_test(model: String, cpu: bool) -> Res<String> {
 /// Sitios a los que la interfaz puede mandar al navegador.
 #[cfg(not(feature = "store"))]
 const LINKS: [&str; 5] = [
-    "https://github.com/kerfworks/seamline/releases",
+    "https://github.com/kerfworks/wallpaper-align/releases",
     "https://ko-fi.com/",
     "https://github.com/sponsors/",
     "https://www.paypal.com/",
     "https://paypal.me/",
 ];
 #[cfg(feature = "store")]
-const LINKS: [&str; 1] = ["https://github.com/kerfworks/seamline"];
+const LINKS: [&str; 1] = ["https://github.com/kerfworks/wallpaper-align"];
 fn allowed(url: &str) -> bool {
     url.len() < 300
         && LINKS.iter().any(|p| url.starts_with(p))
@@ -748,6 +757,7 @@ fn main() {
         Some("--probe") => std::process::exit(ai::probe(&args[2..])),
         _ => {}
     }
+    startup::migrate_legacy();
     #[cfg(feature = "store")]
     let tray_only = args.iter().any(|a| a == "--bandeja") || startup::launched_by_startup_task();
     #[cfg(not(feature = "store"))]
@@ -762,7 +772,7 @@ fn main() {
         .setup(move |app| {
             tauri::tray::TrayIconBuilder::new()
                 .icon(app.default_window_icon().unwrap().clone())
-                .tooltip("Seamline")
+                .tooltip("Wallpaper Align")
                 .on_tray_icon_event(|tray, event| {
                     if let tauri::tray::TrayIconEvent::Click {
                         button_state: tauri::tray::MouseButtonState::Up,
@@ -822,7 +832,7 @@ fn main() {
             model_test
         ])
         .run(tauri::generate_context!())
-        .expect("Seamline");
+        .expect("Wallpaper Align");
 }
 #[cfg(test)]
 mod tests {
@@ -837,7 +847,7 @@ mod tests {
         assert!(allowed("https://ko-fi.com/seamline"));
         assert!(allowed("https://github.com/sponsors/alguien"));
         assert!(allowed(
-            "https://github.com/kerfworks/seamline/releases/latest"
+            "https://github.com/kerfworks/wallpaper-align/releases/latest"
         ));
         assert!(!allowed("https://github.com/otro/repo/releases"));
         assert!(!allowed("https://ko-fi.com.malo.com/x"));
@@ -849,7 +859,7 @@ mod tests {
     #[cfg(feature = "store")]
     #[test]
     fn store_links_exclude_donations() {
-        assert!(allowed("https://github.com/kerfworks/seamline"));
+        assert!(allowed("https://github.com/kerfworks/wallpaper-align"));
         assert!(!allowed("https://ko-fi.com/seamline"));
         assert!(!allowed("https://github.com/sponsors/alguien"));
         assert!(!allowed("https://www.paypal.com/donate"));

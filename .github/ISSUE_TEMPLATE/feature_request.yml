@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest an improvement that fits Seamline's offline desktop scope
+description: Suggest an improvement that fits Wallpaper Align's offline desktop scope
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
@@ -14,7 +14,7 @@ body:
     id: proposal
     attributes:
       label: Proposed solution
-      description: How should it work inside Seamline?
+      description: How should it work inside Wallpaper Align?
     validations:
       required: true
   - type: checkboxes

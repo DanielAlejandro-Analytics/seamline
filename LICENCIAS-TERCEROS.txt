@@ -1,8 +1,8 @@
-Seamline: componentes de terceros / third-party components
+Wallpaper Align: componentes de terceros / third-party components
 ==========================================================
 
-Seamline incluye estos componentes con sus propias licencias.
-Seamline bundles these components under their own licenses.
+Wallpaper Align incluye estos componentes con sus propias licencias.
+Wallpaper Align bundles these components under their own licenses.
 
 1. Modelo nomos8ksc-4x
    Original: "4xNomos8kSC" de Helaman (Philip Hofmann)
@@ -11,7 +11,7 @@ Seamline bundles these components under their own licenses.
    https://creativecommons.org/licenses/by/4.0/
    Cambios / Changes: convertido de PyTorch (.pth) a ncnn (.param/.bin), pesos en fp16.
    Converted from PyTorch (.pth) to ncnn (.param/.bin), weights stored as fp16.
-   El autor no respalda ni patrocina Seamline. The author does not endorse Seamline.
+   El autor no respalda ni patrocina Wallpaper Align. The author does not endorse Wallpaper Align.
 
 2. Modelos realesrgan-4x, digital-art-4x y upscayl-lite-4x
    Originales / Originals: realesrgan-x4plus, realesrgan-x4plus-anime y realesr-general-x4v3
@@ -26,8 +26,8 @@ Seamline bundles these components under their own licenses.
 
 5. Bibliotecas de Rust (Tauri y otras), con licencias MIT y/o Apache-2.0, entre otras.
 
-Seamline no incluye ni acepta modelos con licencia no comercial (como Remacri o 4x-UltraSharp,
-CC BY-NC-SA 4.0). Seamline does not bundle or accept non-commercial models.
+Wallpaper Align no incluye ni acepta modelos con licencia no comercial (como Remacri o 4x-UltraSharp,
+CC BY-NC-SA 4.0). Wallpaper Align does not bundle or accept non-commercial models.
 
 ----------------------------------------------------------------------
 Real-ESRGAN LICENSE

@@ -6,7 +6,7 @@
          IgnorableNamespaces="uap desktop rescap">
   <Identity Name="{{PACKAGE_NAME}}" Publisher="{{PUBLISHER}}" Version="{{VERSION}}" ProcessorArchitecture="x64" />
   <Properties>
-    <DisplayName>Seamline</DisplayName>
+    <DisplayName>Wallpaper Align</DisplayName>
     <PublisherDisplayName>{{PUBLISHER_DISPLAY_NAME}}</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
@@ -23,8 +23,8 @@
     <Resource Language="hi-in" />
   </Resources>
   <Applications>
-    <Application Id="Seamline" Executable="Seamline.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName="Seamline"
+    <Application Id="WallpaperAlign" Executable="WallpaperAlign.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Wallpaper Align"
                           Description="One wallpaper across monitors of different sizes and heights, lined up at the seam."
                           BackgroundColor="transparent"
                           Square150x150Logo="Assets\Square150x150Logo.png"
@@ -34,11 +34,11 @@
       </uap:VisualElements>
       <Extensions>
         <desktop:Extension Category="windows.startupTask"
-                           Executable="Seamline.exe"
+                           Executable="WallpaperAlign.exe"
                            EntryPoint="Windows.FullTrustApplication">
-          <desktop:StartupTask TaskId="SeamlineStartup"
+          <desktop:StartupTask TaskId="WallpaperAlignStartup"
                                Enabled="false"
-                               DisplayName="Seamline" />
+                               DisplayName="Wallpaper Align" />
         </desktop:Extension>
       </Extensions>
     </Application>

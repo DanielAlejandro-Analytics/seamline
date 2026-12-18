@@ -359,7 +359,7 @@ async function checkUpdate(manual){
  if(!u){if(manual)message(t('upToDate'));return}
  if(!manual&&($('modal').open||tourBox)){updatePending=true;return} // se abrió algo mientras se consultaba GitHub
  const go=u.portable
-  ?button(t('download'),()=>invoke('open_link',{url:'https://github.com/kerfworks/seamline/releases/latest'}).then(()=>$('modal').close()).catch(error),'accent')
+  ?button(t('download'),()=>invoke('open_link',{url:'https://github.com/kerfworks/wallpaper-align/releases/latest'}).then(()=>$('modal').close()).catch(error),'accent')
   :button(t('updateNow'),()=>{go.disabled=true;go.textContent=t('updating');invoke('install_update').catch(e=>{go.disabled=false;go.textContent=t('updateNow');error(e)})},'accent');
  dialog(t('updateTitle').replace('{v}',u.version),el('p','',t(u.portable?'updatePortable':'updateText')),el('div','notes',u.notes||''),row(button(t('later'),()=>$('modal').close()),go));
 }
@@ -435,7 +435,7 @@ function donate(){
  $('content').classList.add('support');
 }
 function menu(){
- const items=[['settings',settings,'palette'],['calibrate',()=>calibrate(),'sliders'],['gallery',showGallery,'grid'],['rotate',schedule,'clock'],['tray',()=>invoke('minimize').catch(error),'eye'],...(isStore?[]:[['donate',donate,'heart']]),['about',()=>dialog(isStore?'Seamline · '+version+' · Microsoft Store':'Seamline · '+version,el('p','','Tauri 2 · Rust · Windows x64'),el('p','',models.map(modelName).join(' · ')||t('noAI'))),'info']];
+ const items=[['settings',settings,'palette'],['calibrate',()=>calibrate(),'sliders'],['gallery',showGallery,'grid'],['rotate',schedule,'clock'],['tray',()=>invoke('minimize').catch(error),'eye'],...(isStore?[]:[['donate',donate,'heart']]),['about',()=>dialog(isStore?'Wallpaper Align · '+version+' · Microsoft Store':'Wallpaper Align · '+version,el('p','','Tauri 2 · Rust · Windows x64'),el('p','',models.map(modelName).join(' · ')||t('noAI'))),'info']];
  if(files.includes(state.sources[photo()]))items.unshift(['compare',()=>compare(state.sources[photo()],photo()),'eye']);
  popup(innerWidth,$('menu').getBoundingClientRect().bottom+8,items);
 }

@@ -1,5 +1,5 @@
 {
-  "mainBinaryName": "Seamline",
+  "mainBinaryName": "WallpaperAlign",
   "bundle": {
     "active": true,
     "createUpdaterArtifacts": true,
@@ -9,7 +9,7 @@
     "icon": [
       "icons/icon.ico"
     ],
-    "publisher": "Seamline",
+    "publisher": "Wallpaper Align",
     "shortDescription": "Un fondo continuo para todas tus pantallas",
     "resources": {
       "paquete/": ""
