@@ -1,5 +1,5 @@
 /* Diseño «Papel»: escritorio claro con luz de ventana, tarjetas de papel y acentos salvia. Los demás temas solo cambian los colores. */
-*{box-sizing:border-box} :root{color-scheme:light;--bg:#f3eee6;--a:#3f5e50;--b:#6c8c78;--ink:#fff;--txt:#2a2b28;--muted:color-mix(in srgb,var(--txt) 64%,var(--bg));--line:color-mix(in srgb,var(--txt) 14%,transparent);--surface:color-mix(in srgb,var(--txt) 5%,transparent);--active:color-mix(in srgb,var(--a) 12%,transparent);--glow:color-mix(in srgb,var(--a) 24%,transparent);--raised:light-dark(color-mix(in srgb,var(--bg) 35%,#fff),color-mix(in srgb,var(--txt) 7%,var(--bg)));--card:light-dark(color-mix(in srgb,var(--bg) 55%,#fff),color-mix(in srgb,var(--bg) 94%,#000));--warm:light-dark(#8b5a43,#f2a98c);--shadow:light-dark(#4a36201f,#0006);--side:clamp(262px,20vw,330px);--pad:clamp(14px,1.6vw,30px);--bar:clamp(66px,8.4vh,86px);--lib:clamp(138px,18vh,214px)}
+*{box-sizing:border-box} :root{color-scheme:light;--bg:#f3eee6;--a:#3f5e50;--b:#5a7a65;--ink:#fff;--txt:#2a2b28;--muted:color-mix(in srgb,var(--txt) 72%,var(--bg));--line:color-mix(in srgb,var(--txt) 14%,transparent);--surface:color-mix(in srgb,var(--txt) 5%,transparent);--active:color-mix(in srgb,var(--a) 12%,transparent);--glow:color-mix(in srgb,var(--a) 24%,transparent);--raised:light-dark(color-mix(in srgb,var(--bg) 35%,#fff),color-mix(in srgb,var(--txt) 7%,var(--bg)));--card:light-dark(color-mix(in srgb,var(--bg) 55%,#fff),color-mix(in srgb,var(--bg) 94%,#000));--warm:light-dark(#7d4f39,#f2a98c);--shadow:light-dark(#4a36201f,#0006);--side:clamp(262px,20vw,330px);--pad:clamp(14px,1.6vw,30px);--bar:clamp(66px,8.4vh,86px);--lib:clamp(138px,18vh,214px)}
 body{margin:0;background:var(--bg);font:14px 'Segoe UI Variable Text','Segoe UI Variable','Segoe UI','Nirmala UI','Microsoft YaHei UI',sans-serif;color:var(--txt);overflow:hidden;user-select:none}
 button,input,select{font:inherit;color:inherit;accent-color:var(--a)}button,select,input[type=text],input[type=number],input[type=time]{display:inline-flex;gap:8px;justify-content:center;align-items:center;border-radius:10px;background:var(--raised);border:1px solid var(--line);height:40px;padding:0 15px;transition:background .16s,border-color .16s,box-shadow .16s,filter .16s;white-space:nowrap}
 button,select,input[type=range]{cursor:pointer}option{color:var(--txt);background:var(--card)}select{padding-right:6px}button:hover:enabled,select:hover{background-color:color-mix(in srgb,var(--a) 7%,var(--raised));border-color:color-mix(in srgb,var(--a) 45%,var(--line))}button:active:enabled{transform:translateY(1px)}button:disabled,select:disabled{opacity:.48;cursor:default}
@@ -68,7 +68,7 @@ dialog.calibration::backdrop{background:transparent;backdrop-filter:none}
 @media(prefers-reduced-motion:reduce){dialog.calibration{animation:none}}
 dialog.calibration h2{font-size:16px}
 body:has(.calibration[open]) aside{visibility:hidden}
-.warning{color:#ff8255!important}
+.warning{color:light-dark(#a8391a,#ff8255)!important}
 #content select{max-width:100%}
 #content .row>.slider{width:35%}
 #content .compare + .row>.slider{width:36%}
@@ -92,7 +92,7 @@ body:has(.calibration[open]) aside{visibility:hidden}
 .tour .tip{position:fixed;width:min(360px,calc(100vw - 32px));padding:20px 20px 16px;display:grid;gap:10px;border-color:color-mix(in srgb,var(--a) 45%,transparent);transition:left .38s cubic-bezier(.2,.8,.2,1),top .38s cubic-bezier(.2,.8,.2,1)}
 .tour .tip h2{font-size:18px;letter-spacing:-.3px}
 .tour .tip p{margin:0;line-height:1.55;color:var(--muted);font-size:14px}
-.tour .count{font-size:11.5px;font-weight:700;letter-spacing:1.2px;color:var(--b)}
+.tour .count{font-size:11.5px;font-weight:700;letter-spacing:1.2px;color:var(--a)}
 .tour .dots{display:flex;gap:5px;margin:2px 0 4px}.tour .dots i{width:6px;height:6px;border-radius:3px;background:var(--line);transition:width .3s,background .3s}.tour .dots i.on{width:18px;background:var(--a)}
 .tour .row{gap:8px}.tour .row button{height:34px;padding:0 14px}.tour .quiet{flex:none;padding:0 6px}
 @media(prefers-reduced-motion:reduce){.tour .spot,.tour .tip,.tour .line,.tour .dots i{transition:none}}
@@ -119,6 +119,6 @@ body:has(.calibration[open]) aside{visibility:hidden}
 #modelPop h3{margin:6px 10px 8px;font-size:12px;font-weight:650;letter-spacing:.3px;color:var(--muted)}
 #modelPop button{display:grid;justify-items:start;gap:3px;width:100%;height:auto;padding:10px 12px;text-align:left;white-space:normal;background:none;border-color:transparent}
 #modelPop button[aria-current=true]{background:var(--active);border-color:color-mix(in srgb,var(--a) 55%,transparent)}
-#modelPop b{font-size:14px}#modelPop span{font-size:13px;line-height:1.45;color:var(--muted)}#modelPop small{font-size:11px;color:var(--muted);opacity:.7}
+#modelPop b{font-size:14px}#modelPop span{font-size:13px;line-height:1.45;color:var(--muted)}#modelPop small{font-size:11.5px;color:var(--muted)}
 @media(prefers-reduced-motion:reduce){#modelPop{transition:none}}
 .notes{white-space:pre-wrap;max-height:38vh;overflow:auto;font-size:.92em;opacity:.85;margin-bottom:12px}

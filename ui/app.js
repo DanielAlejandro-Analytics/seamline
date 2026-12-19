@@ -53,7 +53,7 @@ function select(options,value,onchange){
  s.value=value;s.onchange=()=>onchange(s.value);return s;
 }
 const themes={
- paper:['#f3eee6','#3f5e50','#6c8c78','#ffffff','#2a2b28'],
+ paper:['#f3eee6','#3f5e50','#5a7a65','#ffffff','#2a2b28'],
  amber:['#201913','#ff7016','#ffb31c','#301300','#fff0dc'],
  cherry:['#28141f','#e72c52','#ff718b','#220b13','#ffe8ed'],
  neon:['#141229','#db40ff','#29e7f2','#140b2a','#f4f0ff'],
