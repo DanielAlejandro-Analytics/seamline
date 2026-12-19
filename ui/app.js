@@ -53,6 +53,7 @@ function select(options,value,onchange){
  s.value=value;s.onchange=()=>onchange(s.value);return s;
 }
 const themes={
+ paper:['#f3eee6','#3f5e50','#6c8c78','#ffffff','#2a2b28'],
  amber:['#201913','#ff7016','#ffb31c','#301300','#fff0dc'],
  cherry:['#28141f','#e72c52','#ff718b','#220b13','#ffe8ed'],
  neon:['#141229','#db40ff','#29e7f2','#140b2a','#f4f0ff'],
@@ -98,10 +99,11 @@ function error(e){console.error(e);if($('modal').open){const p=el('p','warning',
 window.addEventListener('unhandledrejection',e=>error(e.reason));
 function theme(){
  const [bg,a,b,ink,txt]=themes[state.theme];
- const light=['light','rose','coffee'].includes(state.theme);
+ const light=['paper','light','rose','coffee'].includes(state.theme);
  for(const [k,v] of Object.entries({bg,a,b,ink,txt}))document.documentElement.style.setProperty('--'+k,v);
- document.documentElement.style.colorScheme=light?'light':'dark';
- $('scene').style.setProperty('--wall',light?'#fff4':'transparent');
+ document.documentElement.style.colorScheme=light?'light':'dark';document.documentElement.dataset.mode=light?'light':'dark';
+ // La escena es la foto de Papel; los demás temas la tiñen con su color.
+ $('scene').style.setProperty('--tint',state.theme==='paper'?0:light?.2:.32);
 }
 function language(){
  document.documentElement.lang=state.lang;
@@ -146,7 +148,7 @@ async function paint(){
  finally{painting=false;if(queued)timer=setTimeout(paint,5)}
 }
 function layout(){
- const wrap=$('monitors'),W=wrap.clientWidth,H=wrap.clientHeight;
+ const wrap=$('monitors'),W=wrap.clientWidth,H=wrap.clientHeight,desk=H*parseFloat(getComputedStyle(wrap).getPropertyValue('--desk'));
  const rects=screens.map((m,i)=>({w:Math.round(m.w/m.scale),h:Math.round(m.h/m.scale),top:cal(i).offset}));
  const top=Math.min(...rects.map(m=>m.top)),h=Math.max(...rects.map(m=>m.h+m.top))-top;
  const gap=14,w=rects.reduce((s,m)=>s+m.w,0);
@@ -166,6 +168,7 @@ function layout(){
    }
    const y=28+(H-28-h*scale)*.5+(r.top-top)*scale;
    Object.assign(b.style,{left:x+'px',top:y+'px',width:r.w*scale+'px',height:r.h*scale+'px'});
+   b.style.setProperty('--leg',Math.max(0,desk-y-r.h*scale)+'px');
    const m=screens[i];b.lastChild.textContent=[label(i),m.primary?t('primary'):'',m.w+' × '+m.h].filter(Boolean).join(' · ');
    b.classList.toggle('selected',state.span?editing&&part===i:selected===i);
    b.title=t('detail');x+=gap+r.w*scale;
@@ -588,7 +591,7 @@ async function init(){
  isStore=!!data.store;if(isStore)$('donate').hidden=true;
  const initial=data.initial.split(/\r?\n/);
  storage='seamline-'+(data.scope||'local');
- state={theme:'amber',lang:'es',span:screens.length>1,cal:{},gap:0,photos:{},favs:[],tags:{},sources:{},edits:{},model:models[0],cpu:false,factor:2,pool:'favorites',minutes:15};
+ state={theme:'paper',lang:'es',span:screens.length>1,cal:{},gap:0,photos:{},favs:[],tags:{},sources:{},edits:{},model:models[0],cpu:false,factor:2,pool:'favorites',minutes:15};
  config={};
  for(const line of initial){
   const [k,v]=line.split('=');
@@ -602,6 +605,8 @@ async function init(){
  // Migración única desde el almacenamiento de WebView2 de la alfa 2.
  const saved=await invoke('load_settings');
  try{Object.assign(state,JSON.parse(saved??localStorage.getItem(storage)??'{}'))}catch{}
+ // Una vez: quien seguía con Ámbar, el tema por defecto de antes, pasa al diseño Papel.
+ if(!state.paperLook){state.paperLook=1;if(state.theme==='amber')state.theme='paper'}
  state.rot={...baseRotation(),...state.rot,slot:''};
  screens.forEach(m=>state.cal[m.id]??={offset:0,b:0,s:0,t:0,m:0,...config[m.id]});
  if(!models.includes(state.model))state.model=models[0];
