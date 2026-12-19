@@ -11,7 +11,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white" alt="Windows 10 and 11">
-  <img src="https://img.shields.io/badge/version-3.0.0--alpha.9-F28C1B" alt="Version 3.0.0-alpha.9">
+  <img src="https://img.shields.io/badge/version-3.0.0--alpha.10-F28C1B" alt="Version 3.0.0-alpha.10">
   <img src="https://img.shields.io/badge/price-free-2ea043" alt="Free">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License GPL-3.0"></a>
   <img src="https://img.shields.io/badge/AI-runs%20on%20your%20PC-8957e5" alt="Local AI">
@@ -85,14 +85,14 @@ Wallpaper Align places the picture in **real-world space** instead. Tell it how 
 
 ## Download
 
-Version **3.0.0-alpha.9** for Windows 10 and 11 (64-bit). This is an early preview: expect rough edges and please report what breaks.
+Version **3.0.0-alpha.10** for Windows 10 and 11 (64-bit). This is an early preview: expect rough edges and please report what breaks.
 
 | Package | Best for | Size |
 |---|---|---|
-| [**Installer** · WallpaperAlign-3.0.0-alpha.9-Setup.exe](https://github.com/kerfworks/wallpaper-align/releases/download/v3.0.0-alpha.9/WallpaperAlign-3.0.0-alpha.9-Setup.exe) | Installs for your user, no admin rights. Adds a Start menu entry and keeps your library in `Pictures\Wallpaper Align`. | 104 MB |
-| [**Portable** · WallpaperAlign-3.0.0-alpha.9-portable.zip](https://github.com/kerfworks/wallpaper-align/releases/download/v3.0.0-alpha.9/WallpaperAlign-3.0.0-alpha.9-portable.zip) | Unzip and run. Pictures, settings and models stay in its folder. | 111 MB |
+| [**Installer** · WallpaperAlign-3.0.0-alpha.10-Setup.exe](https://github.com/kerfworks/wallpaper-align/releases/download/v3.0.0-alpha.10/WallpaperAlign-3.0.0-alpha.10-Setup.exe) | Installs for your user, no admin rights. Adds a Start menu entry and keeps your library in `Pictures\Wallpaper Align`. | 102 MB |
+| [**Portable** · WallpaperAlign-3.0.0-alpha.10-portable.zip](https://github.com/kerfworks/wallpaper-align/releases/download/v3.0.0-alpha.10/WallpaperAlign-3.0.0-alpha.10-portable.zip) | Unzip and run. Pictures, settings and models stay in its folder. | 109 MB |
 
-Both include the AI engine and the first-run tour. To check a download, compare it with [SHA256SUMS.txt](https://github.com/kerfworks/wallpaper-align/releases/download/v3.0.0-alpha.9/SHA256SUMS.txt) using `Get-FileHash <file>`.
+Both include the AI engine and the first-run tour. To check a download, compare it with [SHA256SUMS.txt](https://github.com/kerfworks/wallpaper-align/releases/download/v3.0.0-alpha.10/SHA256SUMS.txt) using `Get-FileHash <file>`.
 
 ## FAQ
 
