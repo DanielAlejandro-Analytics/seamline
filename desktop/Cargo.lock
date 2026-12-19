@@ -4123,7 +4123,7 @@ dependencies = [
 
 [[package]]
 name = "wallpaper-align"
-version = "3.0.0-alpha.10"
+version = "3.0.0-alpha.11"
 dependencies = [
  "base64 0.22.1",
  "image",
