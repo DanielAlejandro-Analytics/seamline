@@ -2,7 +2,7 @@ const translations = {
   "es": {
     "studio": "Estudio de escritorio",
     "calibrate": "Calibrar pantallas",
-    "enhance": "Mejorar",
+    "enhance": "Mejorar imagen",
     "save": "Guardar como…",
     "menu": "Menú",
     "settings": "Configuración",
@@ -193,7 +193,7 @@ const translations = {
   "en": {
     "studio": "Desktop studio",
     "calibrate": "Calibrate displays",
-    "enhance": "Enhance",
+    "enhance": "Enhance image",
     "save": "Save as…",
     "menu": "Menu",
     "settings": "Settings",
@@ -384,7 +384,7 @@ const translations = {
   "pt": {
     "studio": "Estúdio de desktop",
     "calibrate": "Calibrar telas",
-    "enhance": "Aprimorar",
+    "enhance": "Aprimorar imagem",
     "save": "Salvar como…",
     "menu": "Menu",
     "settings": "Configurações",
@@ -575,7 +575,7 @@ const translations = {
   "hi": {
     "studio": "डेस्कटॉप स्टूडियो",
     "calibrate": "स्क्रीन कैलिब्रेट करें",
-    "enhance": "सुधारें",
+    "enhance": "छवि सुधारें",
     "save": "इस रूप में सहेजें…",
     "menu": "मेन्यू",
     "settings": "सेटिंग",
@@ -766,7 +766,7 @@ const translations = {
   "de": {
     "studio": "Desktop-Studio",
     "calibrate": "Displays kalibrieren",
-    "enhance": "Verbessern",
+    "enhance": "Bild verbessern",
     "save": "Speichern unter…",
     "menu": "Menü",
     "settings": "Einstellungen",
@@ -957,7 +957,7 @@ const translations = {
   "ru": {
     "studio": "Студия рабочего стола",
     "calibrate": "Калибровка экранов",
-    "enhance": "Улучшить",
+    "enhance": "Улучшить фото",
     "save": "Сохранить как…",
     "menu": "Меню",
     "settings": "Настройки",
@@ -1148,7 +1148,7 @@ const translations = {
   "zh": {
     "studio": "桌面工作室",
     "calibrate": "校准显示器",
-    "enhance": "增强",
+    "enhance": "增强图像",
     "save": "另存为…",
     "menu": "菜单",
     "settings": "设置",
